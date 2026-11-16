@@ -546,6 +546,11 @@ def extract_labs_source_result_ccda(xml_doc, source_person_id, source_cda_file_n
         source_result_dict["s_person_id"] = source_person_id
         source_result_dict["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
 
+        source_result_dict["m_source"] = "EHR"
+        source_result_dict["m_source_code"] = "OMOP4976890"
+        source_result_dict["m_source_code_type"] = "Type"
+        source_result_dict["m_source_code_type_oid"] = "ohdsi.type_concept"
+
         if element.tag == ext("observation"):
             for child in element:
                 if child.tag == ext("id"):
@@ -738,6 +743,11 @@ def extract_vitals_source_result_ccda(xml_doc, source_person_id, source_cda_file
         source_result_dict = source_result_obj.dict_template()
         source_result_dict["s_person_id"] = source_person_id
         source_result_dict["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
+
+        source_result_dict["m_source"] = "EHR"
+        source_result_dict["m_source_code"] = "OMOP4976890"
+        source_result_dict["m_source_code_type"] = "Type"
+        source_result_dict["m_source_code_type_oid"] = "ohdsi.type_concept"
 
         for child in element:
             if child.tag == ext("id"):

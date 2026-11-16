@@ -64,6 +64,10 @@ class TestPSConversion(unittest.TestCase):
 
         self.assertIsNotNone(result_0["s_code"])
 
+        for result in results:
+            self.assertEqual("EHR", result["m_source"])
+            self.assertEqual("OMOP4976890", result["m_source_code"])
+
     def test_extract_source_person(self):
         results = extract_source_person_ccda(self.d1, self.spid, self.file_name)
         self.assertEqual(1, len(results))
@@ -77,6 +81,10 @@ class TestPSConversion(unittest.TestCase):
         self.assertTrue(len(results) > 0)
 
         self.assertIsNotNone("s_result_numeric")
+
+        for result in results:
+            self.assertEqual("EHR", result["m_source"])
+            self.assertEqual("OMOP4976890", result["m_source_code"])
 
     def test_extract_source_problems(self):
         results = extract_problems_source_condition_ccda(self.d1, self.spid, self.file_name)
@@ -249,7 +257,8 @@ class TestMixedDirectory(unittest.TestCase):
         for row in apple_rows:
             self.assertEqual("OMOP5181830", row["m_source_code"])
         for row in ccda_rows:
-            self.assertNotEqual("OMOP5181830", row["m_source_code"])
+            self.assertEqual("EHR", row["m_source"])
+            self.assertEqual("OMOP4976890", row["m_source_code"])
 
 
 if __name__ == '__main__':
