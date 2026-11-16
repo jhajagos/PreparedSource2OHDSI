@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SYNTHETIC TEST SAMPLE. Not a real health record.
+
+  The patient, the dates, the readings and the IDs in this file are made up for pipeline testing.
+  The LOINC and SNOMED codes and the units are real. The two entries follow the element paths
+  that extract_source_result_apple_cda() in cda_to_prepared_source_fragments.py reads; the rest
+  is a minimal generic CDA header. Nothing here comes from a real Apple Health export, and it
+  describes no real person or device.
+
+  The vitals organizer (SNOMED 46680005) is the code the extractor looks for by default. The
+  evaluation-procedure organizer (SNOMED 386053000) is the code main() passes for the lab-result
+  fallback. Whether a real Apple Health export contains organizers with either code has not been
+  verified against any real export; this file only exercises both code paths.
+-->
+<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <realmCode code="US"/>
+  <typeId root="2.16.840.1.113883.1.3" extension="POCD_HD000040"/>
+  <id root="00000000-0000-4000-8000-000000000000"/>
+  <code code="34133-9" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC"
+        displayName="Summarization of Episode Note"/>
+  <title>Synthetic Apple Health CDA sample (fabricated values)</title>
+  <effectiveTime value="20240101000000+0000"/>
+  <confidentialityCode code="N" codeSystem="2.16.840.1.113883.5.25"/>
+  <recordTarget>
+    <patientRole>
+      <id root="00000000-0000-4000-8000-000000000001"/>
+      <patient>
+        <name>
+          <given>Synthetic</given>
+          <family>Placeholder</family>
+        </name>
+        <administrativeGenderCode code="F" codeSystem="2.16.840.1.113883.5.1"
+                                 codeSystemName="HL7 AdministrativeGender" displayName="Female"/>
+        <birthTime value="19700101"/>
+      </patient>
+    </patientRole>
+  </recordTarget>
+  <author>
+    <time value="20240101000000+0000"/>
+    <assignedAuthor>
+      <id root="00000000-0000-4000-8000-000000000002"/>
+    </assignedAuthor>
+  </author>
+  <custodian>
+    <assignedCustodian>
+      <representedCustodianOrganization>
+        <id root="00000000-0000-4000-8000-000000000003"/>
+        <name>Synthetic Custodian</name>
+      </representedCustodianOrganization>
+    </assignedCustodian>
+  </custodian>
+
+  <!-- Vital signs organizer: two fabricated readings. -->
+  <entry>
+    <organizer classCode="CLUSTER" moodCode="EVN">
+      <id root="00000000-0000-4000-8000-000000000010"/>
+      <code code="46680005" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT"
+            displayName="Vital signs"/>
+      <component>
+        <observation classCode="OBS" moodCode="EVN">
+          <id root="00000000-0000-4000-8000-000000000011"/>
+          <code code="8867-4" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC"
+                displayName="Heart rate"/>
+          <effectiveTime>
+            <low value="20240101080000+0000"/>
+          </effectiveTime>
+          <value xsi:type="PQ" value="71" unit="/min"/>
+        </observation>
+      </component>
+      <component>
+        <observation classCode="OBS" moodCode="EVN">
+          <id root="00000000-0000-4000-8000-000000000012"/>
+          <code code="29463-7" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC"
+                displayName="Body weight"/>
+          <effectiveTime>
+            <low value="20240101071500+0000"/>
+          </effectiveTime>
+          <value xsi:type="PQ" value="66.6" unit="kg"/>
+        </observation>
+      </component>
+    </organizer>
+  </entry>
+
+  <!-- Evaluation-procedure organizer: one fabricated reading, for the lab-result fallback. -->
+  <entry>
+    <organizer classCode="CLUSTER" moodCode="EVN">
+      <id root="00000000-0000-4000-8000-000000000020"/>
+      <code code="386053000" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT"
+            displayName="Evaluation procedure"/>
+      <component>
+        <observation classCode="OBS" moodCode="EVN">
+          <id root="00000000-0000-4000-8000-000000000021"/>
+          <code code="2339-0" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC"
+                displayName="Glucose [Mass/volume] in Blood"/>
+          <effectiveTime>
+            <low value="20240102073000+0000"/>
+          </effectiveTime>
+          <value xsi:type="PQ" value="97" unit="mg/dL"/>
+        </observation>
+      </component>
+    </organizer>
+  </entry>
+</ClinicalDocument>
