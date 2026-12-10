@@ -202,6 +202,30 @@ class TestExtractSourceResult(unittest.TestCase):
         rows = extract_source_result_fhir([observation], PERSON_ID, SOURCE_SYSTEM)
         self.assertEqual("Benign.", rows[0]["m_result_text"])
 
+    def test_extract_source_result_sets_the_ehr_type_concept(self):
+        observations = [
+            {
+                "id": "obs-3",
+                "code": {"coding": [{"system": "http://loinc.org", "code": "8302-2", "display": "Body height"}],
+                         "text": "Height"},
+                "effectiveDateTime": "2022-09-13T12:18:00Z",
+                "valueQuantity": {"value": 179, "unit": "cm", "code": "cm"},
+            },
+            {
+                "id": "obs-4",
+                "code": {"text": "Final Diagnosis"},
+                "valueString": "Benign.",
+            },
+        ]
+        rows = extract_source_result_fhir(observations, PERSON_ID, SOURCE_SYSTEM)
+
+        self.assertEqual(2, len(rows))
+        for row in rows:
+            self.assertEqual("EHR", row["m_source"])
+            self.assertEqual("OMOP4976890", row["m_source_code"])
+            self.assertEqual("Type", row["m_source_code_type"])
+            self.assertEqual("ohdsi.type_concept", row["m_source_code_type_oid"])
+
 
 class TestExtractSourceProcedure(unittest.TestCase):
     def test_extract_source_procedure(self):

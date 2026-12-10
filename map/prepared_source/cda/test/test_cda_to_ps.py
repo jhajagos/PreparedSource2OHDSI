@@ -1,5 +1,8 @@
+import csv
 import pathlib
 import os
+import shutil
+import tempfile
 import unittest
 import xml.etree.ElementTree as et
 from ..cda_to_prepared_source_fragments import (generate_patient_identifier, parse_xml_file,
@@ -9,7 +12,8 @@ from ..cda_to_prepared_source_fragments import (generate_patient_identifier, par
                                                 extract_source_procedures_ccda,
                                                 extract_source_encounter_ccda, extract_source_care_site_ccda,
                                                 extract_source_location_ccda, extract_source_provider_ccda,
-                                                classify_visit_type_ccda,
+                                                classify_visit_type_ccda, extract_source_result_apple_cda,
+                                                main,
                                                 )
 
 
@@ -60,6 +64,10 @@ class TestPSConversion(unittest.TestCase):
 
         self.assertIsNotNone(result_0["s_code"])
 
+        for result in results:
+            self.assertEqual("EHR", result["m_source"])
+            self.assertEqual("OMOP4976890", result["m_source_code"])
+
     def test_extract_source_person(self):
         results = extract_source_person_ccda(self.d1, self.spid, self.file_name)
         self.assertEqual(1, len(results))
@@ -73,6 +81,10 @@ class TestPSConversion(unittest.TestCase):
         self.assertTrue(len(results) > 0)
 
         self.assertIsNotNone("s_result_numeric")
+
+        for result in results:
+            self.assertEqual("EHR", result["m_source"])
+            self.assertEqual("OMOP4976890", result["m_source_code"])
 
     def test_extract_source_problems(self):
         results = extract_problems_source_condition_ccda(self.d1, self.spid, self.file_name)
@@ -165,6 +177,88 @@ class TestEncounterNullFlavorSkip(unittest.TestCase):
     def test_placeholder_encounter_yields_no_care_site_or_provider(self):
         self.assertEqual([], extract_source_care_site_ccda(self.doc, "test.xml"))
         self.assertEqual([], extract_source_provider_ccda(self.doc, "test.xml"))
+
+
+SYNTHETIC_APPLE_SAMPLE = "samples/synthetic_apple_health/export_cda.xml"
+CCDA_SAMPLE = "samples/patient_1/Transition_of_Care_Referral_Summary.xml"
+
+
+class TestAppleResultExtraction(unittest.TestCase):
+    """Every reading the Apple extractor returns carries the source type, and the caller can
+    override it. The sample is synthetic (see the comment at the top of the XML file)."""
+
+    def setUp(self):
+        self.path = SYNTHETIC_APPLE_SAMPLE
+        self.doc = parse_xml_file(current_directory / self.path)
+        self.spid = generate_patient_identifier("samples/synthetic_apple_health", salt="spectacular")
+
+    def test_default_type_is_patient_self_tested(self):
+        results = extract_source_result_apple_cda(self.doc, self.spid, self.path)
+
+        self.assertEqual(2, len(results))
+        for result in results:
+            self.assertEqual("Patient self-tested", result["m_source"])
+            self.assertEqual("OMOP5181830", result["m_source_code"])
+            self.assertEqual("Type", result["m_source_code_type"])
+            self.assertEqual("ohdsi.type_concept", result["m_source_code_type_oid"])
+
+    def test_lab_fallback_organizer_gets_the_same_type(self):
+        # main() calls this function with snomed_code="386053000" when no C-CDA lab section
+        # was found; the type has to be the same on that path.
+        results = extract_source_result_apple_cda(self.doc, self.spid, self.path, snomed_code="386053000")
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("Patient self-tested", results[0]["m_source"])
+        self.assertEqual("OMOP5181830", results[0]["m_source_code"])
+
+    def test_type_can_be_overridden(self):
+        results = extract_source_result_apple_cda(self.doc, self.spid, self.path,
+                                                  source_type="EHR", source_type_code="OMOP4976890")
+
+        self.assertEqual(2, len(results))
+        for result in results:
+            self.assertEqual("EHR", result["m_source"])
+            self.assertEqual("OMOP4976890", result["m_source_code"])
+
+
+class TestMixedDirectory(unittest.TestCase):
+    """A self-tested type must never land on an EHR row.
+
+    The Apple extractor is selected by the fallback order in main(), not by recognising an Apple
+    export: it runs only when the C-CDA result extractor found nothing, and it matches organizer
+    code 46680005, which C-CDA vitals organizers use too. So a directory holding both kinds of
+    document is where a mislabelled row would show up."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.mkdtemp()
+        shutil.copy(current_directory / CCDA_SAMPLE, self.tmp_dir)
+        shutil.copy(current_directory / SYNTHETIC_APPLE_SAMPLE, self.tmp_dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def _source_result_rows(self):
+        rows = []
+        fragment_dir = pathlib.Path(self.tmp_dir) / "output" / "ps_frags"
+        for fragment in sorted(fragment_dir.glob("source_result.*.csv")):
+            with open(fragment, newline="") as f:
+                rows += list(csv.DictReader(f))
+        return rows
+
+    def test_apple_and_ccda_rows_get_their_own_type(self):
+        main(self.tmp_dir, "spectacular")
+
+        rows = self._source_result_rows()
+        apple_rows = [row for row in rows if row["s_source_system"].startswith("cda/")]
+        ccda_rows = [row for row in rows if row["s_source_system"].startswith("c-cda/")]
+
+        self.assertEqual(3, len(apple_rows))
+        self.assertEqual(15, len(ccda_rows))
+        for row in apple_rows:
+            self.assertEqual("OMOP5181830", row["m_source_code"])
+        for row in ccda_rows:
+            self.assertEqual("EHR", row["m_source"])
+            self.assertEqual("OMOP4976890", row["m_source_code"])
 
 
 if __name__ == '__main__':

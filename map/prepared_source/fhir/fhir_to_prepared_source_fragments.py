@@ -364,6 +364,11 @@ def extract_source_result_fhir(observations, source_person_id, source_system, co
         d["s_id"] = f"fhir:Observation/{observation['id']}"
         d["s_source_system"] = source_system
 
+        d["m_source"] = "EHR"
+        d["m_source_code"] = "OMOP4976890"
+        d["m_source_code_type"] = "Type"
+        d["m_source_code_type_oid"] = "ohdsi.type_concept"
+
         coding = pick_coding(observation.get("code", {}).get("coding", []), ["http://loinc.org"])
         code_dict = coding_to_code_dict(coding)
         d["s_code"] = code_dict["s_code"]

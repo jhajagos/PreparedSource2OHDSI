@@ -52,6 +52,12 @@ to  a person email account. Download the zip file, decompress the zip file, and
 navigate to the directory `./apple_health_export/`. Copy the file `export_cda.xml`
 to the directory `/home/user/phr_data/jgh_documents/`.
 
+Readings extracted from this file get the OMOP type concept "Patient self-tested" (`OMOP5181830`,
+concept_id 705183), which keeps them distinguishable from results that come from an EHR export in
+the same directory. The type comes from the `source_type` and `source_type_code` arguments of
+`extract_source_result_apple_cda`. The vocabulary used for the mapping has to contain the concept;
+without it the measurement type falls back to 0.
+
 ### Mapping to Prepared Source
 
 The directory should `/home/user/phr_data/jgh_documents/` 

@@ -546,6 +546,11 @@ def extract_labs_source_result_ccda(xml_doc, source_person_id, source_cda_file_n
         source_result_dict["s_person_id"] = source_person_id
         source_result_dict["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
 
+        source_result_dict["m_source"] = "EHR"
+        source_result_dict["m_source_code"] = "OMOP4976890"
+        source_result_dict["m_source_code_type"] = "Type"
+        source_result_dict["m_source_code_type_oid"] = "ohdsi.type_concept"
+
         if element.tag == ext("observation"):
             for child in element:
                 if child.tag == ext("id"):
@@ -739,6 +744,11 @@ def extract_vitals_source_result_ccda(xml_doc, source_person_id, source_cda_file
         source_result_dict["s_person_id"] = source_person_id
         source_result_dict["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
 
+        source_result_dict["m_source"] = "EHR"
+        source_result_dict["m_source_code"] = "OMOP4976890"
+        source_result_dict["m_source_code_type"] = "Type"
+        source_result_dict["m_source_code_type_oid"] = "ohdsi.type_concept"
+
         for child in element:
             if child.tag == ext("id"):
                 if "root" in child.attrib:
@@ -783,7 +793,8 @@ def extract_vitals_source_result_ccda(xml_doc, source_person_id, source_cda_file
     return result_list
 
 
-def extract_source_result_apple_cda(xml_doc, source_person_id, source_cda_file_name, snomed_code="46680005"):
+def extract_source_result_apple_cda(xml_doc, source_person_id, source_cda_file_name, snomed_code="46680005",
+                                    source_type="Patient self-tested", source_type_code="OMOP5181830"):
     # Vitals (Apple CDA)
     # /ClinicalDocument/entry/organizer/code[@code="46680005"][@codeSystem="2.16.840.1.113883.6.96"]/../component/observation
     find_vitals_xpath = './/{urn:hl7-org:v3}entry/{urn:hl7-org:v3}organizer/./{urn:hl7-org:v3}code[@code="'+ snomed_code  +'"][@codeSystem="2.16.840.1.113883.6.96"]/.././{urn:hl7-org:v3}component/./{urn:hl7-org:v3}observation'
@@ -795,6 +806,11 @@ def extract_source_result_apple_cda(xml_doc, source_person_id, source_cda_file_n
         source_result_dict = source_result_obj.dict_template()
         source_result_dict["s_person_id"] = source_person_id
         source_result_dict["s_source_system"] = f"cda/{clean_file_name(source_cda_file_name)}"
+
+        source_result_dict["m_source"] = source_type
+        source_result_dict["m_source_code"] = source_type_code
+        source_result_dict["m_source_code_type"] = "Type"
+        source_result_dict["m_source_code_type_oid"] = "ohdsi.type_concept"
 
         for child in element:
             if child.tag == ext("id"):
