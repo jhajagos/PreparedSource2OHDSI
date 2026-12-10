@@ -4,7 +4,7 @@ description = "Library for supporting mapping and staging data to OHDSI"
 version = "0.1.13"
 authors = [{name = "Janos Hajagos", email = "janos.hajagos@stonybrook.edu"}]
 
-dependencies = ["pyspark", "pandas"]
+dependencies = ["pyspark", "pandas", "pypdf"]
 requires-python = ">=3.7"
 
 [project.optional-dependencies]
