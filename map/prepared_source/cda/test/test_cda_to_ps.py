@@ -576,5 +576,90 @@ class TestMixedDirectory(unittest.TestCase):
             self.assertEqual("OMOP4976890", row["m_source_code"])
 
 
+class TestAppleFallbackType(unittest.TestCase):
+    """The Apple Health extractor is the fallback on both result paths, and C-CDA vital signs
+    organizers use the code it looks for, 46680005. Issue #32: only the file the README names is
+    the Apple Health export, so readings it takes from any other file are typed EHR, not Patient
+    self-tested."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def _copy_sample(self, sample_path, file_name=None):
+        target = pathlib.Path(self.tmp_dir) / (file_name or os.path.basename(sample_path))
+        shutil.copy(current_directory / sample_path, target)
+        return target
+
+    def _fragment_rows(self, pattern):
+        rows = []
+        fragment_dir = pathlib.Path(self.tmp_dir) / "output" / "ps_frags"
+        for fragment in sorted(fragment_dir.glob(pattern)):
+            with open(fragment, newline="", encoding="utf-8") as f:
+                rows += list(csv.DictReader(f))
+        return rows
+
+    def test_c_cda_file_whose_vitals_section_is_unrecognized_is_typed_ehr(self):
+        # The acceptance case in #32: the vitals section code is not found, so the readings come
+        # through the Apple Health extractor.
+        target = self._copy_sample(CCDA_SAMPLE)
+        text = target.read_text(encoding="utf-8")
+        self.assertEqual(1, text.count('code="8716-3"'))
+        target.write_text(text.replace('code="8716-3"', 'code="00000-0"'), encoding="utf-8")
+
+        main(self.tmp_dir, "spectacular")
+
+        rows = self._fragment_rows("source_result.vital.apple.*.csv")
+        self.assertGreater(len(rows), 0)
+        for row in rows:
+            self.assertTrue(row["s_source_system"].startswith("cda/"))
+            self.assertNotEqual("OMOP5181830", row["m_source_code"])
+            self.assertEqual("EHR", row["m_source"])
+            self.assertEqual("OMOP4976890", row["m_source_code"])
+
+    def test_c_cda_file_whose_lab_section_is_unrecognized_is_typed_ehr(self):
+        target = self._copy_sample(CCDA_SAMPLE)
+        text = target.read_text(encoding="utf-8")
+        self.assertEqual(1, text.count('code="30954-2"'))
+        text = text.replace('code="30954-2"', 'code="00000-0"')
+        # the first lab organizer carries the code the Apple Health lab fallback looks for
+        self.assertEqual(2, text.count('code="18719-5"'))
+        text = text.replace('code="18719-5" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC"',
+                            'code="386053000" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT"', 1)
+        target.write_text(text, encoding="utf-8")
+
+        main(self.tmp_dir, "spectacular")
+
+        rows = self._fragment_rows("source_result.lab.*.csv")
+        self.assertGreater(len(rows), 0)
+        for row in rows:
+            self.assertNotEqual("OMOP5181830", row["m_source_code"])
+            self.assertEqual("EHR", row["m_source"])
+            self.assertEqual("OMOP4976890", row["m_source_code"])
+
+    def test_renamed_apple_export_loses_the_self_tested_type(self):
+        # The cost of recognizing the export by its name: a renamed export is typed EHR.
+        self._copy_sample(SYNTHETIC_APPLE_SAMPLE, "renamed_export.xml")
+
+        main(self.tmp_dir, "spectacular")
+
+        rows = self._fragment_rows("source_result.*.csv")
+        self.assertGreater(len(rows), 0)
+        for row in rows:
+            self.assertEqual("EHR", row["m_source"])
+            self.assertEqual("OMOP4976890", row["m_source_code"])
+
+    def test_apple_health_export_is_recognized_by_file_name(self):
+        from ..cda_to_prepared_source_fragments import is_apple_health_export
+
+        self.assertTrue(is_apple_health_export("export_cda.xml"))
+        self.assertTrue(is_apple_health_export(os.path.join("apple_health_export", "export_cda.xml")))
+        self.assertFalse(is_apple_health_export("Export_CDA.xml"))
+        self.assertFalse(is_apple_health_export("export_cda.xml.bak"))
+        self.assertFalse(is_apple_health_export("renamed_export.xml"))
+
+
 if __name__ == '__main__':
     unittest.main()

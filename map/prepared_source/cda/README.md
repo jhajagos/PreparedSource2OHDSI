@@ -54,7 +54,10 @@ to the directory `/home/user/phr_data/jgh_documents/`.
 
 Readings extracted from this file get the OMOP type concept "Patient self-tested" (`OMOP5181830`,
 concept_id 705183), which keeps them distinguishable from results that come from an EHR export in
-the same directory. The type comes from the `source_type` and `source_type_code` arguments of
+the same directory.
+Keep the file name `export_cda.xml`. The script recognizes the Apple Health export by that name, and
+readings that the Apple Health extractor takes from any other file are typed EHR (`OMOP4976890`).
+The type comes from the `source_type` and `source_type_code` arguments of
 `extract_source_result_apple_cda`. The vocabulary used for the mapping has to contain the concept;
 without it the measurement type falls back to 0.
 

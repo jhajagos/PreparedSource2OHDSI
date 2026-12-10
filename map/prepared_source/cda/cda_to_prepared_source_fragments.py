@@ -1095,6 +1095,14 @@ def parse_xml_file(xml_file_name):
     return cda
 
 
+APPLE_HEALTH_EXPORT_FILE_NAME = "export_cda.xml"
+
+
+def is_apple_health_export(xml_file_name):
+    """True when the file name is the one the README tells Apple Health users to keep"""
+    return os.path.basename(xml_file_name) == APPLE_HEALTH_EXPORT_FILE_NAME
+
+
 def find_patient_directories(root_directory):
     """The subdirectories of root_directory that hold *.xml files, one per patient, sorted by name."""
     p_root = pathlib.Path(root_directory)
@@ -1181,6 +1189,7 @@ def main(directory, salting, output_directory=None):
         person_result_list = extract_source_person_ccda(xml_obj, s_person_id, xml_file)
 
         just_xml_file_name = os.path.split(xml_file)[-1]
+        apple_health_export = is_apple_health_export(xml_file)
         source_person_file_name = "source_person." + just_xml_file_name + ".csv"
 
         source_person_path = ps_frag_directory / source_person_file_name
@@ -1209,8 +1218,18 @@ def main(directory, salting, output_directory=None):
             s_generation_dict["fragments"]["source_result"] += [str(source_result_lab_path.absolute())]
         else:
 
-            lab_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file, snomed_code="386053000")
+            # Any file can reach this fallback, so only the file the README names keeps the
+            # self-tested type; rows from any other file are typed EHR.
+            if apple_health_export:
+                lab_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file, snomed_code="386053000")
+            else:
+                lab_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file, snomed_code="386053000",
+                                                                  source_type="EHR", source_type_code="OMOP4976890")
+
             if len(lab_result_list):
+                if not apple_health_export:
+                    print(f"Apple Health extractor took {len(lab_result_list)} rows from '{xml_file}', "
+                          f"which is not {APPLE_HEALTH_EXPORT_FILE_NAME}; typing them EHR")
                 print(f"Writing {len(lab_result_list)} rows in  '{source_result_lab_path}")
                 write_csv_list_dict(source_result_lab_path, lab_result_list)
                 s_generation_dict["fragments"]["source_result"] += [str(source_result_lab_path.absolute())]
@@ -1270,10 +1289,17 @@ def main(directory, salting, output_directory=None):
 
             # Vitals Apple CDA
             source_result_vital_apple_file_name = "source_result.vital.apple." + just_xml_file_name + ".csv"
-            vital_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file)
+            if apple_health_export:
+                vital_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file)
+            else:
+                vital_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file,
+                                                                    source_type="EHR", source_type_code="OMOP4976890")
             source_result_vital_apple_path = ps_frag_directory / source_result_vital_apple_file_name
 
             if len(vital_result_list):
+                if not apple_health_export:
+                    print(f"Apple Health extractor took {len(vital_result_list)} rows from '{xml_file}', "
+                          f"which is not {APPLE_HEALTH_EXPORT_FILE_NAME}; typing them EHR")
                 print(f"Writing {len(vital_result_list)} rows in  '{source_result_vital_apple_path}")
                 write_csv_list_dict(source_result_vital_apple_path, vital_result_list)
                 s_generation_dict["fragments"]["source_result"] += [str(source_result_vital_apple_path.absolute())]
