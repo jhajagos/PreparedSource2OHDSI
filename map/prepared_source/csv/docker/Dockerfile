@@ -5,10 +5,11 @@ RUN apt install default-jdk -y
 
 # Setup Python Environment for running PySpark
 RUN apt install wget -y
-RUN wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-RUN chmod u+x Miniconda3-latest-Linux-x86_64.sh
+# Pick the installer matching the build architecture (x86_64 or aarch64)
+RUN wget -O Miniconda3-latest-Linux.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-$(uname -m).sh
+RUN chmod u+x Miniconda3-latest-Linux.sh
 
-RUN ./Miniconda3-latest-Linux-x86_64.sh -b
+RUN ./Miniconda3-latest-Linux.sh -b
 
 # Setup Python
 ENV conda /root/miniconda3/bin/conda
