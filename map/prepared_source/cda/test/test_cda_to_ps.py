@@ -225,6 +225,27 @@ class TestProblemTypeCodes(unittest.TestCase):
                 </act>
               </entry>"""
 
+    TWO_SECTION_DOCUMENT_XML = """
+    <ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <component>
+        <structuredBody>
+          <component>
+            <section>
+              <code code="11450-4" codeSystem="2.16.840.1.113883.6.1" displayName="Problem List" />
+              <title>Problem List</title>{problem_entries}
+            </section>
+          </component>
+          <component>
+            <section>
+              <code code="75310-3" codeSystem="2.16.840.1.113883.6.1" displayName="Health Concerns Section" />
+              <title>Health Concerns</title>{concern_entries}
+            </section>
+          </component>
+        </structuredBody>
+      </component>
+    </ClinicalDocument>
+    """
+
     @classmethod
     def document(cls, *problems):
         """One synthetic document. Each argument is (problem code, value code), or
@@ -257,10 +278,27 @@ class TestProblemTypeCodes(unittest.TestCase):
                                                              negation_ind=negation_ind))
         return et.ElementTree(et.fromstring(cls.DOCUMENT_XML.format(entries="".join(entries))))
 
+    @classmethod
+    def two_section_document(cls, problem, concern):
+        """One synthetic document, a Problems section and a Health Concerns section, one entry each.
+        Each argument is (problem code, value code)."""
+        return et.ElementTree(et.fromstring(cls.TWO_SECTION_DOCUMENT_XML.format(
+            problem_entries=cls.ENTRY_XML.format(index=1, problem_code=problem[0],
+                                                 problem_code_system=cls.SNOMED_CT,
+                                                 value_code=problem[1]),
+            concern_entries=cls.ENTRY_XML.format(index=2, problem_code=concern[0],
+                                                 problem_code_system=cls.SNOMED_CT,
+                                                 value_code=concern[1]))))
+
     @staticmethod
     def value_codes(doc):
         results = extract_problems_source_condition_ccda_with_type_fallback(doc, "spid", "test.xml")
         return [row["s_condition_code"] for row in results]
+
+    @staticmethod
+    def codes_and_types(doc):
+        results = extract_problems_source_condition_ccda_with_type_fallback(doc, "spid", "test.xml")
+        return [(row["s_condition_code"], row["m_condition_type_code"]) for row in results]
 
     def test_only_64572001(self):
         doc = self.document(("64572001", "11110001"), ("64572001", "11110002"))
@@ -383,6 +421,26 @@ class TestProblemTypeCodes(unittest.TestCase):
 
         self.assertEqual(["194828000", "44054006", "13644009", "194828000", "194828000"],
                          [row["s_condition_code"] for row in rows])
+
+    def test_problems_section_entries_are_the_problem_list(self):
+        doc = self.two_section_document(("64572001", "11110029"), ("64572001", "11110030"))
+
+        self.assertEqual([("11110029", "OMOP4976913"), ("11110030", "OMOP4976890")],
+                         self.codes_and_types(doc))
+
+    def test_repository_sample_entries_are_the_problem_list(self):
+        doc = parse_xml_file(current_directory / "samples/patient_1/Transition_of_Care_Referral_Summary.xml")
+
+        results = extract_problems_source_condition_ccda_with_type_fallback(doc, "spid", "test.xml")
+        self.assertEqual(3, len(results))
+        for row in results:
+            self.assertEqual("OMOP4976913", row["m_condition_type_code"])
+
+    def test_direct_call_gets_the_problem_list_type_too(self):
+        doc = self.document(("55607006", "11110031"))
+
+        results = extract_problems_source_condition_ccda(doc, "spid", "test.xml")
+        self.assertEqual(["OMOP4976913"], [row["m_condition_type_code"] for row in results])
 
     def test_repository_sample_is_unchanged(self):
         doc = parse_xml_file(current_directory / "samples/patient_1/Transition_of_Care_Referral_Summary.xml")

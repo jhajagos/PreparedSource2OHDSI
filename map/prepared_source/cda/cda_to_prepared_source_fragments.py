@@ -143,6 +143,19 @@ def extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda
 
     source_condition_obj = ps.SourceConditionObject()
 
+    # Entries of the Problems section are problem list entries, so they take EHR problem list; other sections keep EHR.
+    find_sections_xpath = './/{urn:hl7-org:v3}structuredBody/{urn:hl7-org:v3}component/{urn:hl7-org:v3}section'
+    find_section_problems_xpath = '{urn:hl7-org:v3}entry/{urn:hl7-org:v3}act/{urn:hl7-org:v3}entryRelationship/{urn:hl7-org:v3}observation/{urn:hl7-org:v3}code[@codeSystem="2.16.840.1.113883.6.96"]/..'
+
+    problem_list_observations = set()
+    for section in root.iterfind(find_sections_xpath):
+        section_code = section.find(ext("code"))
+        if section_code is None or section_code.attrib.get("code") != "11450-4":
+            continue
+        if section_code.attrib.get("codeSystem") != "2.16.840.1.113883.6.1":
+            continue
+        problem_list_observations.update(section.iterfind(find_section_problems_xpath))
+
     result_list = []
     for element in root.iterfind(find_problems_xpath):
         # The code is checked here rather than in the XPath, so several codes can be taken in one
@@ -189,7 +202,10 @@ def extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda
                 if "code" in child.attrib:
                     source_prob_dict["s_status"] = child.attrib["code"]
 
-            source_prob_dict["m_condition_type_code"] = "OMOP4976890"
+            if element in problem_list_observations:
+                source_prob_dict["m_condition_type_code"] = "OMOP4976913"
+            else:
+                source_prob_dict["m_condition_type_code"] = "OMOP4976890"
             source_prob_dict["m_condition_type_code_type"] = "OHDSI"
             source_prob_dict["m_condition_type_code_type_oid"] = "ohdsi.type_concept"
 
