@@ -127,20 +127,48 @@ def extract_source_person_ccda(xml_doc, source_person_id, source_cda_file_name):
     return [source_person_dict]
 
 
-def extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda_file_name, snomed_code="55607006"):
+def extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda_file_name, snomed_code="55607006",
+                                           snomed_codes=None):
     # Active problem lists
     # /ClinicalDocument/component/structuredBody/component/section/entry/act/entryRelationship/observation/code[@code="404684003"][@codeSystem="2.16.840.1.113883.6.96"]/..
     source_condition_obj = ps.SourceConditionObject()
 
+    if snomed_codes is None:
+        snomed_codes = [snomed_code]
+
     # 11450-4
-    find_problems_xpath = './/{urn:hl7-org:v3}structuredBody/{urn:hl7-org:v3}component/{urn:hl7-org:v3}section/{urn:hl7-org:v3}entry/{urn:hl7-org:v3}act/{urn:hl7-org:v3}entryRelationship/{urn:hl7-org:v3}observation/{urn:hl7-org:v3}code[@code="' + snomed_code + '"][@codeSystem="2.16.840.1.113883.6.96"]/..'
+    find_problems_xpath = './/{urn:hl7-org:v3}structuredBody/{urn:hl7-org:v3}component/{urn:hl7-org:v3}section/{urn:hl7-org:v3}entry/{urn:hl7-org:v3}act/{urn:hl7-org:v3}entryRelationship/{urn:hl7-org:v3}observation/{urn:hl7-org:v3}code[@codeSystem="2.16.840.1.113883.6.96"]/..'
 
     root = xml_doc.getroot()
 
     source_condition_obj = ps.SourceConditionObject()
 
+    # Entries of the Problems section are problem list entries, so they take EHR problem list; other sections keep EHR.
+    find_sections_xpath = './/{urn:hl7-org:v3}structuredBody/{urn:hl7-org:v3}component/{urn:hl7-org:v3}section'
+    find_section_problems_xpath = '{urn:hl7-org:v3}entry/{urn:hl7-org:v3}act/{urn:hl7-org:v3}entryRelationship/{urn:hl7-org:v3}observation/{urn:hl7-org:v3}code[@codeSystem="2.16.840.1.113883.6.96"]/..'
+
+    problem_list_observations = set()
+    for section in root.iterfind(find_sections_xpath):
+        section_code = section.find(ext("code"))
+        if section_code is None or section_code.attrib.get("code") != "11450-4":
+            continue
+        if section_code.attrib.get("codeSystem") != "2.16.840.1.113883.6.1":
+            continue
+        problem_list_observations.update(section.iterfind(find_section_problems_xpath))
+
     result_list = []
     for element in root.iterfind(find_problems_xpath):
+        # The code is checked here rather than in the XPath, so several codes can be taken in one
+        # pass, in document order.
+        element_code = element.find(ext("code"))
+        if element_code is None or element_code.attrib.get("code") not in snomed_codes:
+            continue
+
+        # In C-CDA, negationInd="true" says the problem in the value is absent, so skip the observation.
+        element_negation = element.attrib.get("negationInd")
+        if element_negation is not None and element_negation.strip().lower() == "true":
+            continue
+
         source_prob_dict = source_condition_obj.dict_template()
         source_prob_dict["s_person_id"] = source_person_id
         source_prob_dict["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
@@ -174,12 +202,38 @@ def extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda
                 if "code" in child.attrib:
                     source_prob_dict["s_status"] = child.attrib["code"]
 
-            source_prob_dict["m_condition_type_code"] = "OMOP4976890"
+            if element in problem_list_observations:
+                source_prob_dict["m_condition_type_code"] = "OMOP4976913"
+            else:
+                source_prob_dict["m_condition_type_code"] = "OMOP4976890"
             source_prob_dict["m_condition_type_code_type"] = "OHDSI"
             source_prob_dict["m_condition_type_code_type_oid"] = "ohdsi.type_concept"
 
         result_list += [source_prob_dict]
     return result_list
+
+
+# C-CDA 2.1, Vol. 2, Table 287: Problem Type (SNOMEDCT), urn:oid:2.16.840.1.113883.3.88.12.3221.7.2.
+# The value set holds eight codes: 248536006, 282291009, 373930000, 404684003, 409586006, 418799008,
+# 55607006 and 64572001. The extractor looks up 55607006 and 404684003 on their own first; these are
+# the other six.
+OTHER_PROBLEM_TYPE_SNOMED_CODES = ("248536006", "282291009", "373930000", "409586006",
+                                   "418799008", "64572001")
+
+
+def extract_problems_source_condition_ccda_with_type_fallback(xml_doc, source_person_id, source_cda_file_name):
+    # 55607006 first, then 404684003, then the other six codes of the value set together. Each step
+    # runs only if the steps before it found no row.
+    problems = extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda_file_name)
+
+    if len(problems) == 0:
+        problems = extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda_file_name,
+                                                          snomed_code="404684003")
+
+    if len(problems) == 0:
+        problems = extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda_file_name,
+                                                          snomed_codes=OTHER_PROBLEM_TYPE_SNOMED_CODES)
+    return problems
 
 
 def extract_source_procedures_ccda(xml_doc, source_person_id, source_cda_file_name):
@@ -1120,11 +1174,8 @@ def main(directory, salting):
 
         # Problems: source_condition
         source_condition_file_name = "source_condition." + just_xml_file_name + ".csv"
-        source_condition_list = extract_problems_source_condition_ccda(xml_obj, s_person_id, xml_file)
-
-        if len(source_condition_list) == 0:
-            source_condition_list = extract_problems_source_condition_ccda(xml_obj, s_person_id, xml_file,
-                                                                           snomed_code="404684003")
+        source_condition_list = extract_problems_source_condition_ccda_with_type_fallback(xml_obj, s_person_id,
+                                                                                          xml_file)
 
         source_condition_path = ps_frag_directory / source_condition_file_name
         if len(source_condition_list):
