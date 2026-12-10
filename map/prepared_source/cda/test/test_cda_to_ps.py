@@ -9,6 +9,7 @@ from ..cda_to_prepared_source_fragments import (generate_patient_identifier, par
                                                 extract_source_medication_ccda, extract_labs_source_result_ccda,
                                                 extract_source_person_ccda, extract_vitals_source_result_ccda,
                                                 extract_problems_source_condition_ccda,
+                                                extract_problems_source_condition_ccda_with_type_fallback,
                                                 extract_source_procedures_ccda,
                                                 extract_source_encounter_ccda, extract_source_care_site_ccda,
                                                 extract_source_location_ccda, extract_source_provider_ccda,
@@ -142,6 +143,251 @@ class TestClassifyVisitType(unittest.TestCase):
         self.assertEqual(("Inpatient Visit", "IP"), classify_visit_type_ccda(None, "Inpatient"))
         self.assertEqual(("Outpatient Visit", "OP"), classify_visit_type_ccda(None, "Private OP"))
         self.assertEqual(("Outpatient Visit", "OP"), classify_visit_type_ccda(None, None))
+
+
+class TestProblemTypeCodes(unittest.TestCase):
+    """A C-CDA 2.1 problem observation should take its code from the Problem Type (SNOMEDCT) value
+    set, which has eight codes. These tests pin the lookup order: 55607006 first, then 404684003,
+    then the other six codes together. An observation is not taken if its code is outside the value
+    set or only a nullFlavor, if its code system is not SNOMED CT, or if it has negationInd="true".
+
+    Every document here is synthetic. The ids and dates are made up, and so are the value codes,
+    apart from 55607006 in the No Known Problems case."""
+
+    SNOMED_CT = "2.16.840.1.113883.6.96"
+
+    DOCUMENT_XML = """
+    <ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <component>
+        <structuredBody>
+          <component>
+            <section>
+              <code code="11450-4" codeSystem="2.16.840.1.113883.6.1" displayName="Problem List" />
+              <title>Problem List</title>{entries}
+            </section>
+          </component>
+        </structuredBody>
+      </component>
+    </ClinicalDocument>
+    """
+
+    ENTRY_XML = """
+              <entry>
+                <act classCode="ACT" moodCode="EVN">
+                  <code code="CONC" codeSystem="2.16.840.1.113883.5.6" displayName="Concern" />
+                  <statusCode code="active" />
+                  <entryRelationship typeCode="SUBJ">
+                    <observation classCode="OBS" moodCode="EVN">
+                      <templateId root="2.16.840.1.113883.10.20.22.4.4" />
+                      <id root="00000000-0000-0000-0000-0000000000{index:02d}" />
+                      <code code="{problem_code}" codeSystem="{problem_code_system}" displayName="Problem" />
+                      <statusCode code="completed" />
+                      <effectiveTime><low value="202001{index:02d}" /></effectiveTime>
+                      <value xsi:type="CD" code="{value_code}" codeSystem="2.16.840.1.113883.6.96" displayName="Synthetic finding" />
+                    </observation>
+                  </entryRelationship>
+                </act>
+              </entry>"""
+
+    NULL_FLAVOR_ENTRY_XML = """
+              <entry>
+                <act classCode="ACT" moodCode="EVN">
+                  <code code="CONC" codeSystem="2.16.840.1.113883.5.6" displayName="Concern" />
+                  <statusCode code="active" />
+                  <entryRelationship typeCode="SUBJ">
+                    <observation classCode="OBS" moodCode="EVN">
+                      <templateId root="2.16.840.1.113883.10.20.22.4.4" />
+                      <id root="00000000-0000-0000-0000-0000000001{index:02d}" />
+                      <code nullFlavor="UNK" />
+                      <statusCode code="completed" />
+                      <effectiveTime><low value="202001{index:02d}" /></effectiveTime>
+                      <value xsi:type="CD" code="{value_code}" codeSystem="2.16.840.1.113883.6.96" displayName="Synthetic finding" />
+                    </observation>
+                  </entryRelationship>
+                </act>
+              </entry>"""
+
+    NEGATION_ENTRY_XML = """
+              <entry>
+                <act classCode="ACT" moodCode="EVN">
+                  <code code="CONC" codeSystem="2.16.840.1.113883.5.6" displayName="Concern" />
+                  <statusCode code="active" />
+                  <entryRelationship typeCode="SUBJ">
+                    <observation classCode="OBS" moodCode="EVN" negationInd="{negation_ind}">
+                      <templateId root="2.16.840.1.113883.10.20.22.4.4" />
+                      <id root="00000000-0000-0000-0000-0000000002{index:02d}" />
+                      <code code="{problem_code}" codeSystem="2.16.840.1.113883.6.96" displayName="Problem" />
+                      <statusCode code="completed" />
+                      <effectiveTime><low value="202001{index:02d}" /></effectiveTime>
+                      <value xsi:type="CD" code="{value_code}" codeSystem="2.16.840.1.113883.6.96" displayName="Synthetic finding" />
+                    </observation>
+                  </entryRelationship>
+                </act>
+              </entry>"""
+
+    @classmethod
+    def document(cls, *problems):
+        """One synthetic document. Each argument is (problem code, value code), or
+        (problem code, code system, value code) when the code system is not SNOMED CT."""
+        entries = []
+        for index, problem in enumerate(problems, start=1):
+            if len(problem) == 3:
+                problem_code, problem_code_system, value_code = problem
+            else:
+                problem_code, value_code = problem
+                problem_code_system = cls.SNOMED_CT
+            entries.append(cls.ENTRY_XML.format(index=index, problem_code=problem_code,
+                                                problem_code_system=problem_code_system,
+                                                value_code=value_code))
+        return et.ElementTree(et.fromstring(cls.DOCUMENT_XML.format(entries="".join(entries))))
+
+    @classmethod
+    def negation_document(cls, *problems):
+        """One synthetic document. Each argument is (problem code, value code, negationInd), and a
+        negationInd of None leaves the attribute out. The code system is always SNOMED CT."""
+        entries = []
+        for index, (problem_code, value_code, negation_ind) in enumerate(problems, start=1):
+            if negation_ind is None:
+                entries.append(cls.ENTRY_XML.format(index=index, problem_code=problem_code,
+                                                    problem_code_system=cls.SNOMED_CT,
+                                                    value_code=value_code))
+            else:
+                entries.append(cls.NEGATION_ENTRY_XML.format(index=index, problem_code=problem_code,
+                                                             value_code=value_code,
+                                                             negation_ind=negation_ind))
+        return et.ElementTree(et.fromstring(cls.DOCUMENT_XML.format(entries="".join(entries))))
+
+    @staticmethod
+    def value_codes(doc):
+        results = extract_problems_source_condition_ccda_with_type_fallback(doc, "spid", "test.xml")
+        return [row["s_condition_code"] for row in results]
+
+    def test_only_64572001(self):
+        doc = self.document(("64572001", "11110001"), ("64572001", "11110002"))
+
+        self.assertEqual(["11110001", "11110002"], self.value_codes(doc))
+
+    def test_55607006_wins_over_282291009(self):
+        doc = self.document(("282291009", "11110004"), ("55607006", "11110003"))
+
+        self.assertEqual(["11110003"], self.value_codes(doc))
+
+    def test_only_404684003(self):
+        doc = self.document(("404684003", "11110005"))
+
+        self.assertEqual(["11110005"], self.value_codes(doc))
+
+    def test_404684003_wins_over_64572001(self):
+        doc = self.document(("64572001", "11110007"), ("404684003", "11110006"))
+
+        self.assertEqual(["11110006"], self.value_codes(doc))
+
+    def test_remaining_codes_are_taken_in_document_order(self):
+        doc = self.document(("64572001", "11110008"), ("282291009", "11110009"))
+
+        self.assertEqual(["11110008", "11110009"], self.value_codes(doc))
+
+    def test_code_system_outside_snomed_ct_is_not_taken(self):
+        doc = self.document(("ASSERTION", "2.16.840.1.113883.5.4", "11110010"))
+        self.assertEqual([], self.value_codes(doc))
+
+        doc = self.document(("64572001", "11110011"), ("ASSERTION", "2.16.840.1.113883.5.4", "11110012"))
+        self.assertEqual(["11110011"], self.value_codes(doc))
+
+    def test_code_outside_the_value_set_is_not_taken(self):
+        doc = self.document(("11119999", "11110013"))
+
+        self.assertEqual([], self.value_codes(doc))
+
+        doc = self.document(("11119999", "11110014"), ("64572001", "11110015"))
+
+        self.assertEqual(["11110015"], self.value_codes(doc))
+
+    def test_code_with_only_null_flavor_is_skipped(self):
+        entries = self.NULL_FLAVOR_ENTRY_XML.format(index=1, value_code="11110016")
+        entries += self.ENTRY_XML.format(index=2, problem_code="64572001",
+                                         problem_code_system=self.SNOMED_CT, value_code="11110017")
+        doc = et.ElementTree(et.fromstring(self.DOCUMENT_XML.format(entries=entries)))
+
+        self.assertEqual(["11110017"], self.value_codes(doc))
+
+    def test_55607006_wins_over_404684003(self):
+        doc = self.document(("404684003", "11110018"), ("55607006", "11110019"))
+
+        self.assertEqual(["11110019"], self.value_codes(doc))
+
+    def test_direct_call_keeps_its_default_arguments(self):
+        doc = self.document(("55607006", "11110020"), ("404684003", "11110021"), ("64572001", "11110022"))
+
+        results = extract_problems_source_condition_ccda(doc, "spid", "test.xml")
+        self.assertEqual(["11110020"], [row["s_condition_code"] for row in results])
+
+        results = extract_problems_source_condition_ccda(doc, "spid", "test.xml", snomed_code="404684003")
+        self.assertEqual(["11110021"], [row["s_condition_code"] for row in results])
+
+    def test_negated_64572001_with_55607006_value_is_not_taken(self):
+        # HL7's "No Known Problems" example: a negated 64572001 whose value is 55607006.
+        doc = self.negation_document(("64572001", "55607006", "true"))
+
+        self.assertEqual([], self.value_codes(doc))
+
+    def test_negated_55607006_is_skipped_beside_a_plain_one(self):
+        doc = self.negation_document(("55607006", "11110023", "true"), ("55607006", "11110024", None))
+
+        self.assertEqual(["11110024"], self.value_codes(doc))
+
+    def test_negated_55607006_does_not_count_toward_the_first_step(self):
+        doc = self.negation_document(("55607006", "11110025", "true"),
+                                     ("64572001", "11110026", None), ("64572001", "11110027", None))
+
+        self.assertEqual(["11110026", "11110027"], self.value_codes(doc))
+
+    def test_negation_false_is_taken(self):
+        doc = self.negation_document(("64572001", "11110028", "false"))
+
+        self.assertEqual(["11110028"], self.value_codes(doc))
+
+    def test_no_known_conditions_as_the_specification_writes_it(self):
+        # C-CDA 2.1 Problem Observation (V3): a negationInd of "true" with value 64572001 "Disease
+        # (disorder)" indicates that the patient has no known conditions.
+        doc = self.negation_document(("55607006", "64572001", "true"))
+
+        self.assertEqual([], self.value_codes(doc))
+
+    def test_main_reaches_the_third_step(self):
+        import csv
+        import glob
+        import shutil
+        import tempfile
+
+        from ..cda_to_prepared_source_fragments import main
+
+        # The sample's three 55607006 observations become 64572001, so the first two steps find
+        # nothing and main() has to reach the third step before it writes a problem row.
+        sample_path = current_directory / "samples/patient_1/Transition_of_Care_Referral_Summary.xml"
+        sample_text = sample_path.read_text(encoding="utf-8")
+        self.assertEqual(3, sample_text.count('code="55607006"'))
+
+        working_directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, working_directory, True)
+        pathlib.Path(working_directory, sample_path.name).write_text(
+            sample_text.replace('code="55607006"', 'code="64572001"'), encoding="utf-8")
+
+        main(working_directory, "spectacular")
+
+        condition_files = glob.glob(str(pathlib.Path(working_directory, "output", "ps_frags",
+                                                     "source_condition.*.csv")))
+        self.assertEqual(1, len(condition_files))
+        with open(condition_files[0], newline="", encoding="utf-8") as csv_file:
+            rows = list(csv.DictReader(csv_file))
+
+        self.assertEqual(["194828000", "44054006", "13644009", "194828000", "194828000"],
+                         [row["s_condition_code"] for row in rows])
+
+    def test_repository_sample_is_unchanged(self):
+        doc = parse_xml_file(current_directory / "samples/patient_1/Transition_of_Care_Referral_Summary.xml")
+
+        self.assertEqual(["13644009", "194828000", "44054006"], sorted(self.value_codes(doc)))
 
 
 class TestEncounterNullFlavorSkip(unittest.TestCase):
