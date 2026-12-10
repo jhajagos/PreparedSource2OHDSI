@@ -612,3 +612,36 @@ class SourceNoteObject(PreparedSourceObject):
                 "s_encoding_code_type": "",
                 "s_encoding_code_type_oid": ""
                 }
+
+"""
+    def _fields(self):
+        return ["note_nlp_id", "note_id", "section_concept_id", "snippet", "offset", "lexical_variant", 
+        "note_nlp_concept_id", "note_nlp_source_concept_id", "nlp_system", "nlp_date", "nlp_datetime", 
+        "term_exists", "term_temporal", "term_modifiers"]
+"""
+
+class SourceNoteNLPObject(PreparedSourceObject):
+    def _fields(self):
+        return ["s_id", "s_note_id",
+                "s_section", "s_section_code", "s_section_code_type", "s_section_code_type_oid",
+                "m_section", "m_section_code", "m_section_code_type", "m_section_code_type_oid",
+                "s_snippet", "s_offset", "s_lexical_variant",
+                "s_note_nlp", "s_note_nlp_code", "s_note_nlp_code_type", "s_note_nlp_code_type_oid",
+                "m_note_nlp_code", "m_note_nlp_concept_code", "m_note_nlp_concept_code_type",
+                "s_term_exists",
+                "s_term_temporal", "s_term_temporal_code", "s_term_temporal_code_type", "s_term_temporal_code_type_oid",
+                "s_term_modifiers", "s_term_modifiers_code", "s_term_modifiers_code_type", "s_term_modifiers_code_type_oid",
+                "s_nlp_datatetime",
+                ]
+
+    def _meta_data(self):
+        return {"s_note_id": "The source note id",
+                "s_section": "The section of the note",
+                "s_section_code": "The LOINC code for the section",
+                "s_section_code_type": "The code type",
+                "s_section_code_type_oid": "The section code type OID",
+                "s_note_nlp": "The standardized term matched in the note",
+                "s_note_nlp_code": "The standardized term matched code in the note",
+                "s_snippet": "The snippet of the note",
+                "s_term_temporal": "the extracted fact is present or just in the past"
+                }
