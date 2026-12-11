@@ -722,7 +722,7 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "m_section", "m_section_code", "m_section_code_type", "m_section_code_type_oid",
                 "s_snippet", "s_offset", "s_lexical_variant",
                 "s_note_nlp", "s_note_nlp_code", "s_note_nlp_code_type", "s_note_nlp_code_type_oid",
-                "m_note_nlp_code", "m_note_nlp_concept_code", "m_note_nlp_concept_code_type",
+                "m_note_nlp", "m_note_nlp_code", "m_note_nlp_code_type", "m_note_nlp_code_type_oid",
                 "s_term_exists",
                 "s_term_temporal", "s_term_temporal_code", "s_term_temporal_code_type", "s_term_temporal_code_type_oid",
                 "s_term_modifiers", "s_term_modifiers_code", "s_term_modifiers_code_type", "s_term_modifiers_code_type_oid",
