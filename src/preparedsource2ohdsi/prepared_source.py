@@ -722,11 +722,11 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "m_section", "m_section_code", "m_section_code_type", "m_section_code_type_oid",
                 "s_snippet", "s_offset", "s_lexical_variant",
                 "s_note_nlp", "s_note_nlp_code", "s_note_nlp_code_type", "s_note_nlp_code_type_oid",
-                "m_note_nlp_code", "m_note_nlp_concept_code", "m_note_nlp_concept_code_type",
+                "m_note_nlp", "m_note_nlp_code", "m_note_nlp_code_type", "m_note_nlp_code_type_oid",
                 "s_term_exists",
                 "s_term_temporal", "s_term_temporal_code", "s_term_temporal_code_type", "s_term_temporal_code_type_oid",
                 "s_term_modifiers", "s_term_modifiers_code", "s_term_modifiers_code_type", "s_term_modifiers_code_type_oid",
-                "s_nlp_datatetime",
+                "s_nlp_system", "s_nlp_datetime",
                 ]
 
     def _meta_data(self):
@@ -737,8 +737,10 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "s_section_code_type_oid": "The section code type OID",
                 "s_note_nlp": "The standardized term matched in the note",
                 "s_note_nlp_code": "The standardized term matched code in the note",
+                "m_note_nlp_code": "The code when it was changed during ingestion (e.g. an inactive or local code replaced); empty when s_note_nlp_code was kept as is",
                 "s_snippet": "The snippet of the note",
-                "s_term_temporal": "the extracted fact is present or just in the past"
+                "s_term_temporal": "the extracted fact is present or just in the past",
+                "s_nlp_system": "The name and version of the NLP system that extracted the term"
                 }
 
 class SourceRelationshipObject(PreparedSourceObject):

@@ -1,0 +1,537 @@
+s_id,s_person_id,s_encounter_id,s_note_datetime,s_note_text,s_note_title,s_note_class,s_note_class_code,s_note_class_code_type,s_note_class_code_type_oid,m_note_class,m_note_class_code,m_note_class_code_type,m_note_class_code_type_oid,k_provider,s_note_type,s_note_type_code,s_note_type_code_type,s_note_type_code_type_oid,s_language,s_language_code,s_language_code_type,s_language_code_type_oid,s_encoding,s_encoding_code,s_encoding_code_type,s_encoding_code_type_oid,s_source_system,m_source_system,i_exclude,i_exclude_reason
+c-cda/adam_everyman/Diagnostic_Imaging_Report.xml#section0,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,Suspected lung tumor,Indications for Procedure,Indications for Procedure,121109,LOINC,2.16.840.1.113883.6.1,,121109,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Diagnostic_Imaging_Report.xml,,,
+c-cda/adam_everyman/Diagnostic_Imaging_Report.xml#section1,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"History
+Sore throat.",History,History,11329-0,LOINC,2.16.840.1.113883.6.1,,11329-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Diagnostic_Imaging_Report.xml,,,
+c-cda/adam_everyman/Diagnostic_Imaging_Report.xml#section2,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Finding
+The cardiomediastinum is within normal limits. The trachea is midline. The previously described opacity at the medial right lung base has cleared. There are no new infiltrates. There is a new round density at the left hilus, superiorly (diameter about 45mm). A CT scan is recommended for further evaluation. The pleural spaces are clear. The visualized musculoskeletal structures and the upper abdomen are stable and unremarkable.
+Diameter
+45mm
+Source of Measurement
+Chest_PA",Findings,Findings,121070,LOINC,2.16.840.1.113883.6.1,,121070,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Diagnostic_Imaging_Report.xml,,,
+c-cda/adam_everyman/Diagnostic_Imaging_Report.xml#section3,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Impression
+No acute cardiopulmonary process. Round density in left superior hilus, further evaluation with CT is recommended as underlying malignancy is not excluded.",Impressions,Impressions,121072,LOINC,2.16.840.1.113883.6.1,,121072,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Diagnostic_Imaging_Report.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section0,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Substance | Reaction
+Penicillin | Nausea
+Codeine | Wheezing",ALLERGIES AND ADVERSE REACTIONS,ALLERGIES AND ADVERSE REACTIONS,48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section1,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Recurrent GI bleed of unknown etiology; hypotension perhaps secondary to this but as likely secondary to polypharmacy.
+Acute on chronic anemia secondary to #1.
+Azotemia, acute renal failure with volume loss secondary to #1.
+Hyperkalemia secondary to #3 and on ACE and K+ supplement.
+Other chronic diagnoses as noted above, currently stable.",ASSESSMENT,ASSESSMENT,51848-0,LOINC,2.16.840.1.113883.6.1,,51848-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section2,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,Dark stools.,CHIEF COMPLAINT,CHIEF COMPLAINT,10154-3,LOINC,2.16.840.1.113883.6.1,,10154-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section3,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Medication | Directions | Start Date | Status | Indications | Monitored by
+Proventil 0.09 MG/ACTUAT inhalant solution | 2 puffs q6 hours PRN wheezing | Jan 3, 2013 | Active | Asthma | Penny Puffer, MD
+Atenolol 25 MG Oral Tablet | 1 every 12 hours Orally | Mar 18, 2013 | Active | Hypertension | ",MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section4,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Chest: clear to ausc. No rales, normal breath sounds
+Heart: RR, PMI in normal location and no heave or evidence of cardiomegaly,normal heart sounds, no murm or gallop",OBJECTIVE DATA,OBJECTIVE DATA,61149-1,LOINC,2.16.840.1.113883.6.1,,61149-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section5,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"HEENT: All normal to examination.
+Heart: RRR, no murmur.
+THORAX & LUNGS: Clear without rhonchi or wheeze.
+ABDOMEN: No distension, tenderness, or guarding, obese, pos bowel sounds.
+BACK: Normal to inspection and palpation, without tenderness; no presacral edema.
+EXTREMITIES: Doughy edema bilaterally, chronic stasis changes, no asymmetrical swelling.",PHYSICAL EXAMINATION,PHYSICAL EXAMINATION,29545-1,LOINC,2.16.840.1.113883.6.1,,29545-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section6,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Hand-off Communication: Nurse Florence, RN to Nancy Nightingale, RN
+Planned Care | Start Date | Patient Provider Rating | Provider Provider Rating | Provider | Patient Support/Caregiver
+Encounter for Check-up | October 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority | Dr. James Case | 
+Care Goal: Weight loss from baseline weight 10% | October 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | 
+Nutrition Recommendation: Education | July 31, 2013 |  |  |  | ",TREATMENT PLAN,TREATMENT PLAN,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section7,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Active Concerns
+Problem #1
+Type II diabetes mellitus with ulcer (onset July 3, 2000)[authored Aug 14, 2013]
+Problem #2
+Acute Asthma (onset Apr 17, 2007) [authored Apr 17, 2007]
+Resolved Concerns
+Problem #3
+Pneumonia - Left lower lobe (onset Mar 10, 1998; resolution Mar 16, 1998) [authored Mar 16, 1998]",PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section8,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Result Type | Result Value | Relevant Reference Range | Interpretation | Date
+Hemoglobin | 13.2 g/dL | Normal range for women is 12.0 to 15.5 grams per deciliter | Normal | July 31, 2013
+Leukocytes | 6.7 10*9/L | Normal white blood cell count range 3.5-10.5 billion cells/L | Normal | July 31, 2013
+Platelets | 123 10*9/L | Normal white blood cell count range 3.5-10.5 billion cells/L | Low | July 31, 2013
+Hematocrit | 35.3 % | Normal hematocrit range for female: 34.9-44.5 percent | Normal | July 31, 2013
+Erythrocytes | 4.21 10*12/L | Normal red blood cell count range 3.90-5.03 trillion cells/L | Normal | July 31, 2013
+Urea nitrogen, Serum | Pending | Pending | Pending | July 31, 2013",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section9,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Patient denies recent history of fever or malaise. Positive for weakness and shortness of breath. One episode of melena. No recent headaches. Positive for osteoarthritis in hips, knees and hands.",REVIEW OF SYSTEMS,REVIEW OF SYSTEMS,10187-3,LOINC,2.16.840.1.113883.6.1,,10187-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section10,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Complaints of rectal bleeding, fatigue and a change in bowel patterns. Has several days of constipation alternating with diarrhea.",SUBJECTIVE DATA,SUBJECTIVE DATA,61150-9,LOINC,2.16.840.1.113883.6.1,,61150-9,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/adam_everyman/Progress_Note.xml#section11,76fac4f04e29cbd3d0ee69c84e3a4e10,,2005-03-29 17:15:04-05:00,"Date / Time: | Sept 10, 2012 | Sept 1, 2011
+Height | 177 cm | 177 cm
+Weight | 86 kg | 88 kg
+Blood Pressure | 132/88 | 128/80",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/adam_everyman/Progress_Note.xml,,,
+c-cda/eve_betterhalf/Care_Plan.xml#section0,d4d2f77cc506bed0482f118c921d6293,,2013-08-20 11:02:00-08:00,"Concern | Status | Date
+Current every day smoker | Active | Concern from June 16, 2013
+Respiratory insufficiency | Completed | Concern from June 13, 2013
+Pneumonia | Completed | June 16, 2013
+Related observation | Date
+Productive cough | June 15, 2013
+Patient priority:
+high priority
+Provider priority:
+high priority
+Risk | Status | Effective Date
+Malignant neoplastic disease | Active | June 16, 2013
+Patient priority:
+high priority
+Provider priority:
+high priority",Health Concerns Section,Health Concerns Section,75310-3,LOINC,2.16.840.1.113883.6.1,,75310-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Care_Plan.xml,,,
+c-cda/eve_betterhalf/Care_Plan.xml#section1,d4d2f77cc506bed0482f118c921d6293,,2013-08-20 11:02:00-08:00,"Goal | Value | Date
+Pulse oximetry | 92% | September 2, 2013
+Patient priority:
+high priority
+Provider priority:
+high priority",Goals Section,Goals Section,61146-7,LOINC,2.16.840.1.113883.6.1,,61146-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Care_Plan.xml,,,
+c-cda/eve_betterhalf/Care_Plan.xml#section2,d4d2f77cc506bed0482f118c921d6293,,2013-08-20 11:02:00-08:00,"Planned Intervention | Status | Date
+Elevate head of bed | active | September 2, 2013
+Oxygen administration by nasal cannula | active | September 1, 2013
+pulse oximetry monitoring | active | September 3, 2013
+Completed Intervention | Status | Date
+Elevate head of bed | completed | August 1, 2013",Interventions Section,Interventions Section,62387-6,LOINC,2.16.840.1.113883.6.1,,62387-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Care_Plan.xml,,,
+c-cda/eve_betterhalf/Care_Plan.xml#section3,d4d2f77cc506bed0482f118c921d6293,,2013-08-20 11:02:00-08:00,"Item | Outcome | Date
+Pulse oximetry | 95% | August 6, 2013",Health Status Evaluations/Outcomes Section,Health Status Evaluations/Outcomes Section,11383-7,LOINC,2.16.840.1.113883.6.1,,11383-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Care_Plan.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section0,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Substance | Reaction
+Penicillin | Nausea
+Codeine | Wheezing",ALLERGIES AND ADVERSE REACTIONS,ALLERGIES AND ADVERSE REACTIONS,48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section1,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Uncontrolled brittle Type II diabetic.
+Obesity.",ASSESSMENT,ASSESSMENT,51848-0,LOINC,2.16.840.1.113883.6.1,,51848-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section2,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"This is a 38-year-old white woman with years of uncontrolled diabetes who developed a pressure ulcer on her left knee that is slow to heal. Diet review from primary care provider shows a tendency for a high carbohydrate diet and little to no exercise. She was recently admitted to the hospital for diabetic management, wound care, and asthma management. Over the last 3 months her weight has increased by 20%.",HISTORY OF PRESENT ILLNESS,HISTORY OF PRESENT ILLNESS,10164-2,LOINC,2.16.840.1.113883.6.1,,10164-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section3,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Functional Category | Effective Dates | Results of Evaluation
+Functional Assessment | July 31, 2013 | Independent Walking
+ADL/IADL: Bathing | July 31,2013 | Independent",FUNCTIONAL STATUS,FUNCTIONAL STATUS,47420-5,LOINC,2.16.840.1.113883.6.1,,47420-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section4,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Medication | Directions | Start Date | Status | Indications | Monitored by
+Proventil 0.09 MG/ACTUAT inhalant solution | 2 puffs q6 hours PRN wheezing | Jan 3, 2013 | Active | Asthma | Penny Puffer, MD
+Atenolol 25 MG Oral Tablet | 1 every 12 hours Orally | Mar 18, 2013 | Active | Hypertension | ",MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section5,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Mental Status Findings | Effective Dates | Condition Status
+Mental Function | July 31, 2013 | Impaired
+Mental Status | July 31, 2013 | Aggressive Behavior
+Mental Function | July 31, 2013 | Difficulty understanding own emotions
+Mental Function | July 31, 2013 | Difficulty communicating Thoughts",MENTAL STATUS,MENTAL STATUS,10190-7,LOINC,2.16.840.1.113883.6.1,,10190-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section6,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Nutritional Status: well nourished
+Diet: Low sodium diet, excessive carbohydrate",NUTRITION SECTION,NUTRITION SECTION,61144-2,LOINC,2.16.840.1.113883.6.1,,61144-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section7,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,Key Findings: 1. Obesity. 2. Slow healing Open wound on left knee. 3. Early signs of peripheral neuropathy.,Physical Examination,Physical Examination,29545-1,LOINC,2.16.840.1.113883.6.1,,29545-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section8,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Hand-off Communication: Nurse Florence, RN to Nancy Nightingale, RN
+Planned Care | Start Date | Patient Provider Rating | Provider Provider Rating | Provider | Patient Support/Caregiver
+Encounter for Check-up | October 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority | Dr. James Case | 
+Care Goal: Weight loss from baseline weight 10% | October 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | 
+Nutrition Recommendation: Education | July 31, 2013 |  |  |  | ",TREATMENT PLAN,TREATMENT PLAN,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section9,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Active Concerns
+Problem #1
+Type II diabetes mellitus with ulcer (onset July 3, 2000)[authored Aug 14, 2013]
+Problem #2
+Mixed Asthma (onset Apr 14, 2007) [authored Apr 14, 2007]
+Acute Asthma (onset Apr 17, 2007) [authored Apr 17, 2007]
+Resolved Concerns
+Problem #3
+Pneumonia - Left lower lobe (onset Mar 10, 1998; resolution Mar 16, 1998) [authored Mar 16, 1998]",PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section10,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Request for consultation for weight management. Patient referral for consultation for full care. Referral Nurse: Nurse Florence,RN",REASON FOR REFERRAL,REASON FOR REFERRAL,42349-1,LOINC,2.16.840.1.113883.6.1,,42349-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section11,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Result Type | Result Value | Relevant Reference Range | Interpretation | Date
+Hemoglobin | 13.2 g/dL | Normal range for women is 12.0 to 15.5 grams per deciliter | Normal | July 31, 2013
+Leukocytes | 6.7 10*9/L | Normal white blood cell count range 3.5-10.5 billion cells/L | Normal | July 31, 2013
+Platelets | 123 10*9/L | Normal white blood cell count range 3.5-10.5 billion cells/L | Low | July 31, 2013
+Hematocrit | 35.3 % | Normal hematocrit range for female: 34.9-44.5 percent | Normal | July 31, 2013
+Erythrocytes | 4.21 10*12/L | Normal red blood cell count range 3.90-5.03 trillion cells/L | Normal | July 31, 2013
+Urea nitrogen, Serum | Pending | Pending | Pending | July 31, 2013",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Consultation_Note.xml#section12,d4d2f77cc506bed0482f118c921d6293,,2013-08-01 05:00:00-08:00,"Date / Time: | Sept 10, 2012 | Sept 1, 2011
+Height | 177 cm | 177 cm
+Weight | 86 kg | 88 kg
+Blood Pressure | 132/88 | 128/80",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Consultation_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section0,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Directive | Description | Verification | Supporting Document(s)
+Resuscitation status |  Do not resuscitate | Dr. Patricia Primary, Feb 19, 2011 |  Advance directive",ADVANCE DIRECTIVES,ADVANCE DIRECTIVES,42348-3,LOINC,2.16.840.1.113883.6.1,,42348-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section1,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Substance | Reaction
+Penicillin |  Nausea
+Codeine |  Wheezing",ALLERGIES AND ADVERSE REACTIONS,ALLERGIES AND ADVERSE REACTIONS,48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section2,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Uncontrolled brittle Type II diabetic.
+Obesity.
+Shortness of breath, mild wheezing.
+Pressure ulder on left knee.",ASSESSMENT,ASSESSMENT,51848-0,LOINC,2.16.840.1.113883.6.1,,51848-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section3,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,Diabetic Management and wound care follow up.,CHIEF COMPLAINT(S) AND REASON FOR VISIT,CHIEF COMPLAINT(S) AND REASON FOR VISIT,46239-0,LOINC,2.16.840.1.113883.6.1,,46239-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section4,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Father (deceased)
+Diagnosis | Age At Onset
+Myocardial Infarction (cause of death) | 57
+Diabetes | 40",FAMILY HISTORY,FAMILY HISTORY,10157-6,LOINC,2.16.840.1.113883.6.1,,10157-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section5,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Functional Category | Effective Dates | Results of Evaluation
+Functional Assessment | March 11, 2013 | Independent Walking
+ADL/IADL: Bathing | March 11,2013 | Independent",FUNCTIONAL STATUS,FUNCTIONAL STATUS,47420-5,LOINC,2.16.840.1.113883.6.1,,47420-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section6,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"This is a 38-year-old white woman with years of uncontrolled diabetes who developed a pressure ulcer on her left knee and is here for agressive wound care management.
+On admission she also presented with mild wheezing and dyspnea. Chest x-rays negative for infiltrates. Patient has a history of asthma and is morbidly obese.
+The patient is admitted at this time for for agressive wound care management, diabetic management, and asthma evaluation.",HISTORY OF PRESENT ILLNESS,HISTORY OF PRESENT ILLNESS,10164-2,LOINC,2.16.840.1.113883.6.1,,10164-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section7,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Medication | Directions | Start Date | Status | Indications | Monitored by
+Proventil 0.09 MG/ACTUAT inhalant solution | 2 puffs q6 hours PRN wheezing | Jan 3, 2013 | Active | Asthma | Penny Puffer, MD
+Atenolol 25 MG Oral Tablet | 1 every 12 hours Orally | Mar 18, 2013 | Active | Hypertension | ",MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section8,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Medical Equipment
+Implanted Devices: Cardiac PaceMaker July 3, 2012
+Implanted Devices: Upper GI Prosthesis, January 3, 2013
+Cane, February 2, 2003
+Biliary Stent, May 5, 2013",MEDICAL EQUIPMENT,MEDICAL EQUIPMENT,46264-8,LOINC,2.16.840.1.113883.6.1,,46264-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section9,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Mental Status Findings | Effective Dates | Condition Status
+Mental Function | March 11, 2013 | Impaired
+Mental Function | March 11, 2013 | Agressive Behavior
+Mental Function | March 11, 2013 | Difficulty understanding own emotions
+Mental Function | March 11, 2013 | Difficulty communicating Thoughts",MENTAL STATUS,MENTAL STATUS,10190-7,LOINC,2.16.840.1.113883.6.1,,10190-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section10,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Nutritional Status: well nourished
+Diet: Low sodium diet, excessive carbohydrate",NUTRITION SECTION,NUTRITION SECTION,61144-2,LOINC,2.16.840.1.113883.6.1,,61144-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section11,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Key Findings: 1. Type II diabetes, uncontrolled. 2. Slow healing Open wound on left knee. 3. Early signs of peripheral neuropathy.",Physical Examination,Physical Examination,29545-1,LOINC,2.16.840.1.113883.6.1,,29545-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section12,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Stage 3 Pressure Ulcer anterior aspect of knee
+Measuring 1""W X 2""L Wound Characteristic: Offensive wound odor Three Stage 3 pressure ulcers. Worst pressure ulcer with necrotic eschar.","SKIN, PHYSICAL FINDING","SKIN, PHYSICAL FINDING",8709-8,LOINC,2.16.840.1.113883.6.1,,8709-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section13,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Hand-off Communication: Nurse Florence, RN to Nancy Nightingale, RN
+Planned Care | Start Date | Patient Provider Rating | Provider Provider Rating | Provider | Patient Support/Caregiver
+Encounter for Check-up | September 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority | Dr. James Case | 
+Treatment: Wound Care | September 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | Caregiver: Mother
+Nutrition Recommendation: Education | September 15, 2013 |  |  |  | 
+Immunization: Influenza virus vaccine, IM | November 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority | Dr. Henry Seven | ",TREATMENT PLAN,TREATMENT PLAN,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section14,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Active Concerns
+Problem #1
+Type II diabetes mellitus with ulcer (onset July 3, 2000)[authored Aug 14, 2013]
+Problem #2
+Mixed Asthma (onset Apr 14, 2007) [authored Apr 14, 2007]
+Acute Asthma (onset Apr 17, 2007) [authored Apr 17, 2007]
+Resolved Concerns
+Problem #3
+Pneumonia - Left lower lobe (onset Mar 10, 1998; resolution Mar 16, 1998) [authored Mar 16, 1998]",PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section15,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Procedure | Date
+Colonic polypectomy | 1998",Procedures,Procedures,47519-4,LOINC,2.16.840.1.113883.6.1,,47519-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section16,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Patient referral for consultation for full care. Referral Nurse: Nurse Florence,RN",REASON FOR REFERRAL,REASON FOR REFERRAL,42349-1,LOINC,2.16.840.1.113883.6.1,,42349-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section17,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Result Type | Result Value | Relevant Reference Range | Interpretation | Date
+Hemoglobin |  13.2 g/dL |  Normal range for women is 12.0 to 15.5 grams per deciliter | Normal | March 11, 2013
+Leukocytes |  6.7 10*9/L |  Normal white blood cell count range 3.5-10.5 billion cells/L | Normal | March 11, 2013
+Platelets |  123 10*9/L |  Normal white blood cell count range 3.5-10.5 billion cells/L | Low | March 11, 2013
+Hematocrit |  35.3 % |  Normal hematocrit range for female: 34.9-44.5 percent | Normal | March 11, 2013
+Erythrocytes |  4.21 10*12/L |  Normal red blood cell count range 3.90-5.03 trillion cells/L | Normal | March 11, 2013
+Urea nitrogen, Serum | Pending | Pending | Pending | March 11, 2013",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Referral_Note.xml#section18,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Date / Time: | Sept 10, 2012 | Sept 1, 2011
+Height |  177 cm |  177 cm
+Weight |  86 kg |  88 kg
+Blood Pressure |  132/88 |  128/80",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Referral_Note.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section0,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Substance | Reaction
+Penicillin |  Nausea
+Codeine |  Wheezing",ALLERGIES AND ADVERSE REACTIONS,ALLERGIES AND ADVERSE REACTIONS,48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section1,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Directive | Description | Verification | Supporting Document(s)
+Resuscitation status |  Do not resuscitate | Dr. Patricia Primary, Feb 19, 2011 |  Advance directive",ADVANCE DIRECTIVES,ADVANCE DIRECTIVES,42348-3,LOINC,2.16.840.1.113883.6.1,,42348-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section2,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Flank pain.
+Pain on deep palpation of lower back.
+Other chronic diagnoses as noted above, currently stable.",ASSESSMENT,ASSESSMENT,51848-0,LOINC,2.16.840.1.113883.6.1,,51848-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section3,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Encounter | Performer | Location | Date
+Check-up, Inpatient Medical Ward | Amanda Assigned, General Physician | Good Health Clinic | February 12, 2013",ENCOUNTERS,ENCOUNTERS,46240-8,LOINC,2.16.840.1.113883.6.1,,46240-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section4,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Father (deceased)
+Diagnosis | Age At Onset
+Myocardial Infarction (cause of death) | 57
+Diabetes | 40",FAMILY HISTORY,FAMILY HISTORY,10157-6,LOINC,2.16.840.1.113883.6.1,,10157-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section5,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Functional Category | Effective Dates | Results of Evaluation
+Functional Assessment | March 11, 2013 | Independent Walking
+ADL/IADL: Bathing | March 11,2013 | Independent",FUNCTIONAL STATUS,FUNCTIONAL STATUS,47420-5,LOINC,2.16.840.1.113883.6.1,,47420-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section6,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Alert and in good spirits, mild distress.",GENERAL STATUS,GENERAL STATUS,10210-3,LOINC,2.16.840.1.113883.6.1,,10210-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section7,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"In 2011, the patient experienced a minor stroke, which caused temporary paralysis on her left side. She was monitored in hospital for three weeks and recovered. She has been taking warfarin since then and is expected continue on with close monitoring.
+She has had type II diabetes, poorly controlled for many years. Since the diagnosis, her kidney functions are compromised and she is predisposed to developing peripheral neuropathy. occlusion.
+Two weeks prior to this current hospital admission, she was also diagnosed with hypercholesterolemia. She is currently taking Lipitor to manage this.",HISTORY OF PAST MEDICAL/SURGICAL ILLNESS,HISTORY OF PAST MEDICAL/SURGICAL ILLNESS,11348-0,LOINC,2.16.840.1.113883.6.1,,11348-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section8,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"This is a 68-year-old white woman who went to the emergency room with sudden onset of severe left flank and left lower quadrant abdominal pain associated with gross hematuria. The patient had a CT stone profile which showed no evidence of renal calculi. She was referred for urologic evaluation.
+When seen in our office, the patient continued to have mild left flank pain and no difficultly voiding. Urinalysis showed 1+ occult blood. Intravenous pyelogram was done which demonstrated a low-lying malrotated right kidney. There was no evidence of renal or ureteral calculi or hydronephrosis. Urine cytology was negative for malignant cells. The patient subsequently had a CT renal scan with contrast. This showed what appeared to be an infarction of an area of the lower pole of the left kidney. It was suggested that a renal MRI be done for further delineation of this problem. She had a right kidney which was malrotated but was otherwise normal. The patient is admitted at this time for complete urologic evaluation.",HISTORY OF PRESENT ILLNESS,HISTORY OF PRESENT ILLNESS,10164-2,LOINC,2.16.840.1.113883.6.1,,10164-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section9,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,This is a 68-year-old white woman who went to the emergency room with sudden onset of severe left flank and left lower quadrant abdominal pain associated with gross hematuria. The patient had a CT stone profile which showed no evidence of renal calculi.,Hospital Course of Care,Hospital Course of Care,8648-8,LOINC,2.16.840.1.113883.6.1,,8648-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section10,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,".Kidney Malrotation. Discharged August 1, 2013",Hospital Discharge Diagnosis,Hospital Discharge Diagnosis,C-CDAV2-DDN,LOINC,2.16.840.1.113883.6.1,,C-CDAV2-DDN,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section11,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Vaccine | Date | Status | Series number
+Influenza, seasonal, IM | Nov 1999 | Completed | N/A
+Influenza, seasonal, IM | Dec 1998 | Completed | N/A
+Pneumococcal polysaccharide vaccine, IM | Dec 1998 | Completed | N/A
+Tetanus and diphtheria toxoids, IM | 1997 | Refused | N/A
+Hepatitis B | Aug 1, 2012 | Completed | 3rd",IMMUNIZATIONS,IMMUNIZATIONS,11369-6,LOINC,2.16.840.1.113883.6.1,,11369-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section12,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Medical Equipment
+Implanted Devices: Cardiac PaceMaker July 3, 2012
+Implanted Devices: Upper GI Prosthesis, January 3, 2013
+Cane, February 2, 2003
+Biliary Stent, May 5, 2013",MEDICAL EQUIPMENT,MEDICAL EQUIPMENT,46264-8,LOINC,2.16.840.1.113883.6.1,,46264-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section13,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Mental Status Findings | Effective Dates | Condition Status
+Mental Function | March 11, 2013 | Impaired
+Mental Function | March 11, 2013 | Agressive Behavior
+Mental Function | March 11, 2013 | Difficulty understanding own emotions
+Mental Function | March 11, 2013 | Difficulty communicating Thoughts",MENTAL STATUS,MENTAL STATUS,10190-7,LOINC,2.16.840.1.113883.6.1,,10190-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section14,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Nutritional Status: well nourished
+Diet: Low sodium diet, excessive carbohydrate",NUTRITION SECTION,NUTRITION SECTION,61144-2,LOINC,2.16.840.1.113883.6.1,,61144-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section15,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Current Medication | Directions | Start Date | Status | Indications | Monitored by
+Proventil 0.09 MG/ACTUAT inhalant solution | 2 puffs q6 hours PRN wheezing | Jan 3, 2013 | Active | Asthma | Penny Puffer, MD
+Atenolol 25 MG Oral Tablet | 1 every 12 hours Orally | Mar 18, 2013 | Active | Hypertension | ",MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section16,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Payer name | Policy type / Coverage type | Policy ID | Covered party ID | Policy Holder
+Good Health Insurance | Extended healthcare / Family | Contract Number | 1138345 | Patient's Mother",Insurance Providers,Insurance Providers,48768-6,LOINC,2.16.840.1.113883.6.1,,48768-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section17,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Key Findings: In addition to Assessment finding above. 1. Type II diabetes, uncontrolled. 2. Slow healing Open wound on left knee. 3. Early signs of peripheral neuropathy. 4. Mild dysphagia. 5. Mild footdrop.",Physical Examination,Physical Examination,29545-1,LOINC,2.16.840.1.113883.6.1,,29545-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section18,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Stage 3 Pressure Ulcer anterior aspect of knee
+Measuring 1""W X 2""L Wound Characteristic: Offensive wound odor Three Stage 3 pressure ulcers. Worst pressure ulcer with necrotic eschar.","SKIN, PHYSICAL FINDING","SKIN, PHYSICAL FINDING",8709-8,LOINC,2.16.840.1.113883.6.1,,8709-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section19,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Hand-off Communication: Nurse Florence, RN to Nancy Nightingale, RN
+Planned Care | Start Date | Patient Provider Rating | Provider Provider Rating | Provider | Patient Support/Caregiver
+Encounter for Check-up | June 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority | Dr. James Case | 
+Care Goal: Pulse Oximetry 95% | June 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | Caregiver: Mother
+Treatment: Wound Care | June 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | Caregiver: Mother
+Nutrition Recommendation: Education | June 13, 2013 |  |  |  | 
+Procedure: Colonoscopy | June 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | Caregiver: Mother
+Medication: Heparin 0.25 ml pre-filled syringe | July 12, 2013 | 1st, Normal Priority | 3rd, Normal Priority |  | Caregiver: Mother
+Supply: 0.25 ML Heparin sodium 10000 UNT/ML Prefilled Syringe | June 15, 2013 |  |  | Dr. Henry Seven | 
+Immunization: Influenza virus vaccine, IM | November 15, 2013 | 1st, Normal Priority | 3rd, Normal Priority | Dr. Henry Seven | ",TREATMENT PLAN,TREATMENT PLAN,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section20,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Active Concerns
+Problem #1
+malignant neoplasm of liver (onset July 3, 2013)[authored July 3, 2013]
+Prognosis: Presence of a life limiting condition(>50% possibility of death within 2 year
+Problem #2
+Chest pain (onset Apr 14, 2007) [authored Apr 14, 2007]
+Angina (onset Apr 17, 2007) [authored Apr 17, 2007]
+Resolved Concerns
+Problem #3
+Pneumonia - Left lower lobe (onset Mar 10, 1998; resolution Mar 16, 1998) [authored Mar 16, 1998]",PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section21,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Procedure | Date
+Colonic polypectomy | 1998",Procedures,Procedures,47519-4,LOINC,2.16.840.1.113883.6.1,,47519-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section22,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Patient referral for consultation for full care. Referral Nurse: Nurse Florence,RN",REASON FOR REFERRAL,REASON FOR REFERRAL,42349-1,LOINC,2.16.840.1.113883.6.1,,42349-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section23,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Result Type | Result Value | Relevant Reference Range | Interpretation | Date
+Hemoglobin |  13.2 g/dL |  Normal range for women is 12.0 to 15.5 grams per deciliter | Normal | March 11, 2013
+Leukocytes |  6.7 10*9/L |  Normal white blood cell count range 3.5-10.5 billion cells/L | Normal | March 11, 2013
+Platelets |  123 10*9/L |  Normal white blood cell count range 3.5-10.5 billion cells/L | Low | March 11, 2013
+Hematocrit |  35.3 % |  Normal hematocrit range for female: 34.9-44.5 percent | Normal | March 11, 2013
+Erythrocytes |  4.21 10*12/L |  Normal red blood cell count range 3.90-5.03 trillion cells/L | Normal | March 11, 2013
+Urea nitrogen, Serum | Pending | Pending | Pending | March 11, 2013",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section24,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Patient denies recent history of fever or malaise. Positive For weakness and shortness of breath. One episode of melena. No recent headaches. Positive for osteoarthritis in hips, knees and hands.",REVIEW OF SYSTEMS,REVIEW OF SYSTEMS,10187-3,LOINC,2.16.840.1.113883.6.1,,10187-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section25,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Social History Element | Description | Effective Dates
+Alcohol Use | 2 Drinks per Week | March 12, 2013
+Smoking Status | Former smoker | May 1, 2005 - Feb 27, 2009
+Characteristics of Home Environment | Unsatisfactory Living Conditions | March 12, 2013
+Cultural and Religious Observations | Does not accept blood transfusions, or donates, or stores blood for transfusion. | March 12, 2013",SOCIAL HISTORY,SOCIAL HISTORY,29762-2,LOINC,2.16.840.1.113883.6.1,,29762-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/eve_betterhalf/Transfer_Summary.xml#section26,d4d2f77cc506bed0482f118c921d6293,,2013-09-21 05:00:00-08:00,"Date / Time: | February 12, 2013 | August 1, 2013
+Height |  177 cm |  177 cm
+Weight |  86 kg |  88 kg
+Blood Pressure |  132/88 |  128/80",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section0,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Directive | Description | Verification | Supporting Document(s)
+Resuscitation status | Do not resuscitate | Dr. Patricia Primary, Feb 19, 2011 |  Advance directive",ADVANCE DIRECTIVES,ADVANCE DIRECTIVES,42348-3,LOINC,2.16.840.1.113883.6.1,,42348-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section1,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Substance | Reaction
+Penicillin | Nausea
+Codeine | Wheezing",ALLERGIES AND ADVERSE REACTIONS,ALLERGIES AND ADVERSE REACTIONS,48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section2,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Encounter | Performer | Location | Date
+Checkup Examination | Performer Name | Community Urgent Care Center | September 27, 2012 at 1:00pm",ENCOUNTERS,ENCOUNTERS,46240-8,LOINC,2.16.840.1.113883.6.1,,46240-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section3,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Father (deceased)
+Diagnosis | Age At Onset
+Myocardial Infarction (cause of death) | 57
+Diabetes | 40",FAMILY HISTORY,FAMILY HISTORY,10157-6,LOINC,2.16.840.1.113883.6.1,,10157-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section4,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Functional Category | Effective Dates | Results of Evaluation
+Functional Assessment | March 11, 2013 | Independent Walking
+ADL/IADL: Bathing | March 11,2013 | Independent",FUNCTIONAL STATUS,FUNCTIONAL STATUS,47420-5,LOINC,2.16.840.1.113883.6.1,,47420-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section5,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Vaccine | Date | Status | Series number
+Influenza, seasonal, IM | Nov 1999 | Completed | N/A
+Influenza, seasonal, IM | Dec 1998 | Completed | N/A
+Pneumococcal polysaccharide vaccine, IM | Dec 1998 | Completed | N/A
+Tetanus and diphtheria toxoids, IM | 1997 | Refused | N/A
+Hepatitis B | Aug 1, 2013 | Completed | 3rd",IMMUNIZATIONS,IMMUNIZATIONS,11369-6,LOINC,2.16.840.1.113883.6.1,,11369-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section6,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Medical Equipment
+Implanted Devices: Cardiac PaceMaker July 3, 2013
+Implanted Devices: Upper GI Prosthesis, January 3, 2013
+Cane, February 2, 2003
+Biliary Stent, May 5, 2013",MEDICAL EQUIPMENT,MEDICAL EQUIPMENT,46264-8,LOINC,2.16.840.1.113883.6.1,,46264-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section7,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Medication | Directions | Start Date | Status | Indications | Fill Instructions
+Proventil 0.09 MG/ACTUAT inhalant solution | 2 puffs q6 hours PRN wheezing | Jan 3, 2011 | Active | Asthma | Generic Substitition Allowed
+Atenolol 25 MG Oral Tablet | 1 every 12 hours Orally | Mar 18, 2012 | Active | Hypertension | -none-",MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section8,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Payer name | Policy type / Coverage type | Policy ID | Covered party ID | Policy Holder
+Good Health Insurance | Extended healthcare / Family | Contract Number | 1138345 | Patient's Mother",INSURANCE PROVIDERS,INSURANCE PROVIDERS,48768-6,LOINC,2.16.840.1.113883.6.1,,48768-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section9,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Hand-off Communication: Nurse Florence, RN to MD to Nancy Nightingale, RN
+Planned Care | Start Date | Patient Provider Rating | Provider Provider Rating | Provider | Patient Support/Caregiver
+Procedure: Colonoscopy | June 15, 2013 | 1st, Medium | 3rd, Medium |  | Caregiver: Mother
+Medication: Heparin 0.25 ml pre-filled syringe | July 12, 2013 |  | First, Medium | Third, Medium | Caregiver: Mother",TREATMENT PLAN,TREATMENT PLAN,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section10,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Active Concerns
+Problem #1
+Pneumonia (onset July 3, 2013; resolution Aug 14, 2013) [authored Aug 14, 2013]
+Problem #2
+Chest pain (onset Apr 14, 2007) [authored Apr 14, 2007]
+Angina (onset Apr 17, 2007) [authored Apr 17, 2007]
+Resolved Concerns
+Problem #3
+Pneumonia - Left lower lobe (onset Mar 10, 1998; resolution Mar 16, 1998) [authored Mar 16, 1998]",PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section11,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Procedure | Date
+Colonic polypectomy | 1998",PROCEDURES,PROCEDURES,47519-4,LOINC,2.16.840.1.113883.6.1,,47519-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section12,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Result Type | Result Value | Relevant Reference Range | Interpretation | Date
+Hemoglobin | 13.2 g/dL | Normal range for women is 12.0 to 15.5 grams per deciliter | Normal | 03/19/2008
+Leukocytes | 6.7 10*9/L | Normal white blood cell count range 3.5-10.5 billion cells/L | Normal | 03/19/2008
+Platelets | 123 10*9/L | Normal white blood cell count range 3.5-10.5 billion cells/L | Low | 03/19/2008
+Hematocrit | 35.3 % | Normal hematocrit range for female: 34.9-44.5 percent | Normal | 03/19/2008
+Erythrocytes | 4.21 10*12/L | Normal red blood cell count range 3.90-5.03 trillion cells/L | Normal | 03/19/2008
+Urea nitrogen, Serum | Pending | Pending | Pending | March 20, 2008",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section13,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Social History Observation | Description | Dates Observed
+Current Smoking Status | Former smoker | September 10, 2012
+Tobacco Use | Moderate cigarette smoker, 10-19/day | February, 2009 - February, 2011
+Alcoholic drinks per day | 12 | Since February, 2012",SOCIAL HISTORY,SOCIAL HISTORY,29762-2,LOINC,2.16.840.1.113883.6.1,,29762-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_1.xml#section14,78a4b899cfebecc3d92bccbf5ccc237c,,2013-08-15 10:03:00-08:00,"Date / Time: | Sept 10, 2012 | Sept 1, 2011
+Height | 177 cm | 177 cm
+Weight | 86 kg | 88 kg
+Blood Pressure | 132/88 | 128/80",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_1.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section0,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,No known allergies,ALLERGIES AND ADVERSE REACTIONS,ALLERGIES AND ADVERSE REACTIONS,48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section1,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,No information,MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section2,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,No Information,PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section3,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,"Description | Date and Time (Range) | Status
+Laparoscopic appendectomy | 03 Feb 2014 09:22am- 03 Feb 2014 11:15am | Completed
+Electrocardiogram (12-Lead) | 29 Mar 2014 09:15am | Completed
+Individual Counseling For Medical Nutrition | 29 Mar 2014 10:45am | Completed",PROCEDURES,PROCEDURES,47519-4,LOINC,2.16.840.1.113883.6.1,,47519-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section4,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,"Name | Actual Result | Date
+CBC with Ordered Manual Differential panel - Blood |  | 8/6/2012
+Leukocytes [#/​volume] in Blood by Manual count [LOINC: 804-5] | Pending | 8/6/2012 11:45am",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section5,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,"Social History Observation | Description | Dates Observed
+Current Smoking Status |  Unknown if ever smoked | September 10, 2012 11:45am",SOCIAL HISTORY,SOCIAL HISTORY,29762-2,LOINC,2.16.840.1.113883.6.1,,29762-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/CCD_2.xml#section6,78a4b899cfebecc3d92bccbf5ccc237c,,2014-10-15 10:30:26-05:00,"Date | Blood Pressure | Pulse | Temperature | Respiratory Rate | Height | Weight | BMI | SpO2
+05/20/2014 7:36pm |  120/80mm[Hg] | 80 /min | 37.2 C | 18 /min | 170.2 cm | 108.8 kg | 37.58 kg/m2 | 98%",Vital Signs (Last Filed),Vital Signs (Last Filed),8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/CCD_2.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section0,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,Appendicitis,ADMISSION DIAGNOSIS,ADMISSION DIAGNOSIS,42347-5,LOINC,2.16.840.1.113883.6.1,,42347-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section1,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Substance | Reaction | Severity | Status
+Penicillin |  Nausea |  Moderate to severe | Active
+Codeine |  Wheezing |  Moderate | Active
+Eggs |  Hives |  Moderate | Active","ALLERGIES, ADVERSE REACTIONS, ALERTS","ALLERGIES, ADVERSE REACTIONS, ALERTS",48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section2,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,Dark stools.,REASON FOR VISIT/CHIEF COMPLAINT,REASON FOR VISIT/CHIEF COMPLAINT,46239-0,LOINC,2.16.840.1.113883.6.1,,46239-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section3,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,Appendicitis,DISCHARGE DIAGNOSIS,DISCHARGE DIAGNOSIS,C-CDAV2-DDN,LOINC,2.16.840.1.113883.6.1,,C-CDAV2-DDN,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section4,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Medication | Instructions | Dosage | Effective Dates (start - stop) | Status
+Ibuprofen 600mg Oral Tablet |  take 1 tablet QID PRN |  600 MG | Sep-16-2014 - | Active",DISCHARGE MEDICATIONS,DISCHARGE MEDICATIONS,75311-1,LOINC,2.16.840.1.113883.6.1,,75311-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section5,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Father (deceased)
+Diagnosis | Age At Onset
+Myocardial Infarction (cause of death) | 57
+Diabetes | 6",FAMILY HISTORY,FAMILY HISTORY,10157-6,LOINC,2.16.840.1.113883.6.1,,10157-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section6,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Functional Status Finding | Observation Date | Condition Status
+Dyspnea | February 2007 | Active",Functional Status,Functional Status,47420-5,LOINC,2.16.840.1.113883.6.1,,47420-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section7,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,See History of Present Illness.,PAST MEDICAL HISTORY,PAST MEDICAL HISTORY,11348-0,LOINC,2.16.840.1.113883.6.1,,11348-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section8,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"This patient was only recently discharged for a recurrent GI pain ....
+She presented to the ER today c/o a dark stool yesterday but a normal brown stool today. On exam she reported lower quadrant abdominal pain .... .... ....
+Patient has previously reported functional limitations of trouble breathing ...
+Lab at discharge: Glucose 112, BUN 16, creatinine 1.1, electrolytes normal. H. pylori antibody pending. Admission hematocrit 16%, discharge hematocrit 29%. WBC 7300, platelet count 256,000. Urinalysis normal. Urine culture: No growth. INR 1.1, PTT 40.
+Procedure: Appendectomy performed on ....",HISTORY OF PRESENT ILLNESS,HISTORY OF PRESENT ILLNESS,10164-2,LOINC,2.16.840.1.113883.6.1,,10164-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section9,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Gastroenterology
+Cardiology
+Dietitian",HOSPITAL CONSULTATIONS,HOSPITAL CONSULTATIONS,18841-7,LOINC,2.16.840.1.113883.6.1,,18841-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section10,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Patient presented with dark stools and pain lower left quadrant of abdomen. After examination and imaging, patient was diagnosed with acute appendicitis and scheduled for emergengent appendectomy. Appendix was removed with additional consults for cardiology and nurtition concerns during hsoptialization. Patient can ambulate with well-managed pain. Will discharge.",HOSPITAL COURSE,HOSPITAL COURSE,8648-8,LOINC,2.16.840.1.113883.6.1,,8648-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section11,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Take all of your prescription medication as directed.
+Make an appointment with your doctor to be seen two weeks from the date of your procedure.
+You may feel slightly bloated after the procedure because of air that was introduced during the examination.
+Call your physician if you notice:
+Bleeding or black stools.
+Abdominal pain.
+Fever or chills.
+Nausea or vomiting.
+Any unusual pain or problem.
+Pain or redness at the site where the intravenous needle was placed.
+Do not drink alcohol for 24 hours. Alcohol amplifies the effect of the sedatives given.
+Do not drive or operate machinery for 24 hours.",HOSPITAL DISCHARGE INSTRUCTIONS,HOSPITAL DISCHARGE INSTRUCTIONS,8653-8,LOINC,2.16.840.1.113883.6.1,,8653-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section12,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"GENERAL: Slightly obese female with inflamed appendix.
+HEART: Intermittent tachycardia without murmurs or gallops.
+PULMONARY: Decreased breath sounds, but no clear-cut rales or wheezes.
+EXTREMITIES: Free of edema.",HOSPITAL DISCHARGE PHYSICAL,HOSPITAL DISCHARGE PHYSICAL,10184-0,LOINC,2.16.840.1.113883.6.1,,10184-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section13,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Laboratory Information | Chemistries and drug levels
+Potasium | 4.0
+NA (135-145meq/l) | 140
+Other Tests | Results
+Abdominal CT | Clear evidence of appendicitis.",HOSPITAL DISCHARGE STUDIES SUMMARY,HOSPITAL DISCHARGE STUDIES SUMMARY,11493-4,LOINC,2.16.840.1.113883.6.1,,11493-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section14,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Vaccine | Date | Status / Notes
+Influenza virus vaccine, IM | Sep 1, 2014 | Completed. Possible flu-like symptoms for three days.
+Tetanus and diphtheria toxoids, IM (NOT ADMINISTERED) | Sep 1, 2014 | Patient Refused",IMMUNIZATIONS,IMMUNIZATIONS,11369-6,LOINC,2.16.840.1.113883.6.1,,11369-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section15,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Planned Activity | Planned Date
+Colonoscopy | Oct 12, 2014",PLAN OF CARE,PLAN OF CARE,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section16,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Name | Dates | Status
+Dark stools |  Onset: Sept 6 2014 | Active
+Appendicitis |  Onset: Sept 8 2014 | Active",Problem List,Problem List,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section17,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Description | Date and Time (Range) | Status
+Laparoscopic appendectomy | (10 Sep 2014 09:22am- 10 Sep 2014 11:15am) | Completed",Procedures,Procedures,47519-4,LOINC,2.16.840.1.113883.6.1,,47519-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section18,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,Patient denies recent history of fever or malaise. Positive for weakness and shortness of breath. ....,REVIEW OF SYSTEMS,REVIEW OF SYSTEMS,10187-3,LOINC,2.16.840.1.113883.6.1,,10187-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section19,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Smoking Status
+Never smoked Started: Stopped: Recorded Sept 10, 2014 12:54pm",Social History,Social History,29762-2,LOINC,2.16.840.1.113883.6.1,,29762-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/Discharge_Summary.xml#section20,78a4b899cfebecc3d92bccbf5ccc237c,,2014-09-17 19:00:04-05:00,"Date / Time: | Sept 16, 2014 8:45am
+Height |  177 cm
+Weight |  86 kg
+Blood Pressure |  80 / 55mm[Hg]",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Discharge_Summary.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section0,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Substance | Reaction | Severity | Status
+ALLERGENIC EXTRACT, PENICILLIN |  Nausea |  Moderate to severe | Inactive
+Codeine |  Wheezing |  Moderate | Active
+Aspirin |  Hives |  Mild to moderate | Active","ALLERGIES, ADVERSE REACTIONS, ALERTS","ALLERGIES, ADVERSE REACTIONS, ALERTS",48765-2,LOINC,2.16.840.1.113883.6.1,,48765-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section1,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Recurrent GI bleed of unknown etiology; hypotension perhaps secondary to this but as likely secondary to polypharmacy.
+Acute on chronic anemia secondary to #1.
+Azotemia, acute renal failure with volume loss secondary to #1.
+Hyperkalemia secondary to #3 and on ACE and K+ supplement.
+Other chronic diagnoses as noted above, currently stable.",ASSESSMENT,ASSESSMENT,51848-0,LOINC,2.16.840.1.113883.6.1,,51848-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section2,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,Dark stools.,REASON FOR VISIT/CHIEF COMPLAINT,REASON FOR VISIT/CHIEF COMPLAINT,46239-0,LOINC,2.16.840.1.113883.6.1,,46239-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section3,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Father (deceased)
+Diagnosis | Age At Onset
+Myocardial Infarction (cause of death) | 57
+Diabetes | 40",FAMILY HISTORY,FAMILY HISTORY,10157-6,LOINC,2.16.840.1.113883.6.1,,10157-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section4,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Alert and in good spirits, no acute distress.",GENERAL STATUS,GENERAL STATUS,10210-3,LOINC,2.16.840.1.113883.6.1,,10210-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section5,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,See History of Present Illness.,PAST MEDICAL HISTORY,PAST MEDICAL HISTORY,11348-0,LOINC,2.16.840.1.113883.6.1,,11348-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section6,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"This patient was only recently discharged for a recurrent GI bleed as described below.
+He presented to the ER today c/o a dark stool yesterday but a normal brown stool today. On exam he was hypotensive in the 80?s resolved after .... .... ....
+Lab at discharge: Glucose 112, BUN 16, creatinine 1.1, electrolytes normal. H. pylori antibody pending. Admission hematocrit 16%, discharge hematocrit 29%. WBC 7300, platelet count 256,000. Urinalysis normal. Urine culture: No growth. INR 1.1, PTT 40.
+He was transfused with 6 units of packed red blood cells with .... .... ....
+GI evaluation 12 September: Colonoscopy showed single red clot in .... .... ....",HISTORY OF PRESENT ILLNESS,HISTORY OF PRESENT ILLNESS,10164-2,LOINC,2.16.840.1.113883.6.1,,10164-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section7,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Vaccine | Date | Status
+Influenza virus vaccine, IM | Nov 1999 | Completed
+Influenza virus vaccine, IM | Dec 1998 | Completed
+Pneumococcal polysaccharide vaccine, IM | Dec 1998 | Completed
+Tetanus and diphtheria toxoids, IM | 1997 | Refused",IMMUNIZATIONS,IMMUNIZATIONS,11369-6,LOINC,2.16.840.1.113883.6.1,,11369-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section8,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Medication | Directions | Start Date | Status | Indications | Fill Instructions
+Proventil 0.09 MG/ACTUAT inhalant solution | 0.09 MG/ACTUAT inhalant solution, 2 puffs QID PRN wheezing | 20070103 | Active | Pneumonia (233604007 SNOMED CT) | Generic Substitition Allowed",MEDICATIONS,MEDICATIONS,10160-0,LOINC,2.16.840.1.113883.6.1,,10160-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section9,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"HEENT: All normal to examination.
+Heart: RRR, no murmur.
+THORAX & LUNGS: Clear without rhonchi or wheeze.
+ABDOMEN: No distension, tenderness, or guarding, obese, pos bowel sounds.
+BACK: Normal to inspection and palpation, without tenderness; no presacral edema.
+EXTREMITIES: Doughy edema bilaterally, chronic stasis changes, no asymmetrical swelling.",PHYSICAL EXAMINATION,PHYSICAL EXAMINATION,29545-1,LOINC,2.16.840.1.113883.6.1,,29545-1,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section10,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Planned Activity | Planned Date
+Colonoscopy | 20120512",PLAN OF CARE,PLAN OF CARE,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section11,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Pneumonia : Status - Resolved
+Asthma : Status - Active",PROBLEMS,PROBLEMS,11450-4,LOINC,2.16.840.1.113883.6.1,,11450-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section12,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Procedure | Date
+Colonic polypectomy | 1998",PROCEDURES,PROCEDURES,47519-4,LOINC,2.16.840.1.113883.6.1,,47519-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section13,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"LABORATORY INFORMATION
+Chemistries and drug levels
+HGB (M 13-18 g/dl; F 12-16 g/dl) | 13.2
+WBC (4.3-10.8 10+3/ul) | 6.7
+PLT (135-145 meq/l) | 123 (L)
+Liver Functions and Other Laboratory Values
+ALT (SGPT) | 31.0
+AST (SGOT) | 18.0
+GGT | 28.0 Alk
+Phos | 86.0
+Total Bili | 0.1
+Albumin | 3.2
+Blood Count
+White Count | 7.7
+Platelets | 187.0
+Hematocrit | 23.7
+Hemoglobin | 8.1
+ELECTROCARDIOGRAM (EKG) INFORMATION
+EKG | Sinus rhythm without acute changes",RESULTS,RESULTS,30954-2,LOINC,2.16.840.1.113883.6.1,,30954-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section14,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Patient denies recent history of fever or malaise. Positive for weakness and shortness of breath. One episode of melena. No recent headaches. Positive for osteoarthritis in hips, knees and hands.",REVIEW OF SYSTEMS,REVIEW OF SYSTEMS,10187-3,LOINC,2.16.840.1.113883.6.1,,10187-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section15,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Social History Element | Description | Effective Dates
+Tobacco smoking status | Former smoke | 20050501 to 200902271300-0500
+History of industrial exposure | 5 years of working with asbestos | 20050501-20100431
+Alcoholic drinks per day | 0 | 20050501 -",SOCIAL HISTORY,SOCIAL HISTORY,29762-2,LOINC,2.16.840.1.113883.6.1,,29762-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/History_and_Physical.xml#section16,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:00:05-04:00,"Date / Time: | Nov 14, 1999 | April 7, 2000
+Height |  177 cm |  177 cm
+Weight |  86 kg |  88 kg
+Blood Pressure |  132/86 mmHg |  145/88 mmHg",VITAL SIGNS,VITAL SIGNS,8716-3,LOINC,2.16.840.1.113883.6.1,,8716-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/History_and_Physical.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section0,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Conscious sedation with propofol 200 mg IV,PROCEDURE ANESTHESIA,PROCEDURE ANESTHESIA,59774-0,LOINC,2.16.840.1.113883.6.1,,59774-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section1,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Asthmatic symptoms while under general anesthesia.,COMPLICATIONS,COMPLICATIONS,55109-3,LOINC,2.16.840.1.113883.6.1,,55109-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section2,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,250 ML Ringers Lactate,OPERATIVE NOTE FLUIDS,OPERATIVE NOTE FLUIDS,10216-0,LOINC,2.16.840.1.113883.6.1,,10216-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section3,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Laparoscopic Appendectomy,SURGICAL PROCEDURE,SURGICAL PROCEDURE,10223-6,LOINC,2.16.840.1.113883.6.1,,10223-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section4,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,"Planned Activity | Planned Date
+Colonoscopy | 20120512",PLAN OF TREATMENT,PLAN OF TREATMENT,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section5,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Colonoscopy,PLANNED PROCEDURE,PLANNED PROCEDURE,59772-4,LOINC,2.16.840.1.113883.6.1,,59772-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section6,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Appendicitis with periappendiceal abscess,POSTOPERATIVE DIAGNOSIS,POSTOPERATIVE DIAGNOSIS,10218-6,LOINC,2.16.840.1.113883.6.1,,10218-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section7,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Appendicitis,PREOPERATIVE DIAGNOSIS,PREOPERATIVE DIAGNOSIS,10219-4,LOINC,2.16.840.1.113883.6.1,,10219-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section8,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,"The patient was brought to the operating room, placed in the supine position, and general anesthesia was induced. A detailed technical narrative of a laparoscopic appendectomy from initial incision to placement of any dressings follows.",PROCEDURE DESCRIPTION,PROCEDURE DESCRIPTION,29554-3,LOINC,2.16.840.1.113883.6.1,,29554-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section9,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,The patient was taken to the Endoscopy Recovery Unit in stable condition.,PROCEDURE DISPOSITION,PROCEDURE DISPOSITION,59775-7,LOINC,2.16.840.1.113883.6.1,,59775-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section10,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Minimal,PROCEDURE ESTIMATED BLOOD LOSS,PROCEDURE ESTIMATED BLOOD LOSS,59770-8,LOINC,2.16.840.1.113883.6.1,,59770-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section11,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,"A 6 mm sessile polyp was found in the ascending colon and removed by snare, no cautery. Bleeding was controlled. Moderate diverticulosis and hemorrhoids were incidentally noted.",PROCEDURE FINDINGS,PROCEDURE FINDINGS,59776-5,LOINC,2.16.840.1.113883.6.1,,59776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section12,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,No implants were placed.,PROCEDURE IMPLANTS,PROCEDURE IMPLANTS,59771-6,LOINC,2.16.840.1.113883.6.1,,59771-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section13,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,The procedure is performed for screening in a low risk individual.,PROCEDURE INDICATIONS,PROCEDURE INDICATIONS,59768-2,LOINC,2.16.840.1.113883.6.1,,59768-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section14,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Ascending colon polyp,PROCEDURE SPECIMENS TAKEN,PROCEDURE SPECIMENS TAKEN,59773-2,LOINC,2.16.840.1.113883.6.1,,59773-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Operative_Note.xml#section15,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:00-04:00,Penrose drain placed,SURGICAL DRAINS,SURGICAL DRAINS,11537-8,LOINC,2.16.840.1.113883.6.1,,11537-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Operative_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section0,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,"Recurrent GI bleed of unknown etiology; hypotension perhaps secondary to this but as likely secondary to polypharmacy.
+Acute on chronic anemia secondary to #1.
+Azotemia, acute renal failure with volume loss secondary to #1.
+Hyperkalemia secondary to #3 and on ACE and K+ supplement.
+Other chronic diagnoses as noted above, currently stable.",Assessment,Assessment,51848-0,LOINC,2.16.840.1.113883.6.1,,51848-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section1,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,"Planned Activity | Planned Date
+Colonoscopy | 20120512",Plan of Treatment,Plan of Treatment,18776-5,LOINC,2.16.840.1.113883.6.1,,18776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section2,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,The procedure is performed for screening in a low risk individual.,Procedure Indications,Procedure Indications,59768-2,LOINC,2.16.840.1.113883.6.1,,59768-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section3,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Colonoscopy,Planned Procedure,Planned Procedure,59772-4,LOINC,2.16.840.1.113883.6.1,,59772-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section4,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,"The patient was brought to the operating room, placed in the supine position, and general anesthesia was induced. A detailed technical narrative of a laparoscopic appendectomy from initial incision to placement of any dressings follows.",PROCEDURE DESCRIPTION,PROCEDURE DESCRIPTION,29554-3,LOINC,2.16.840.1.113883.6.1,,29554-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section5,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Appendicitis,Preoperative Diagnosis,Preoperative Diagnosis,10219-4,LOINC,2.16.840.1.113883.6.1,,10219-4,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section6,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Conscious sedation with propofol 200 mg IV,Anesthesia,Anesthesia,59774-0,LOINC,2.16.840.1.113883.6.1,,59774-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section7,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Penrose drain placed,Surgical Drains,Surgical Drains,11537-8,LOINC,2.16.840.1.113883.6.1,,11537-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section8,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,"A 6 mm sessile polyp was found in the ascending colon and removed by snare, no cautery. Bleeding was controlled. Moderate diverticulosis and hemorrhoids were incidentally noted.",Procedure Findings,Procedure Findings,59776-5,LOINC,2.16.840.1.113883.6.1,,59776-5,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section9,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Minimal,Estimated Blood Loss,Estimated Blood Loss,59770-8,LOINC,2.16.840.1.113883.6.1,,59770-8,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section10,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,No implants were placed.,Procedure Implants,Procedure Implants,59771-6,LOINC,2.16.840.1.113883.6.1,,59771-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section11,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Ascending colon polyp,Specimens Taken,Specimens Taken,59773-2,LOINC,2.16.840.1.113883.6.1,,59773-2,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section12,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Asthmatic symptoms while under general anesthesia.,Complications,Complications,55109-3,LOINC,2.16.840.1.113883.6.1,,55109-3,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section13,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,Appendicitis with periappendiceal abscess,Postoperative Diagnosis,Postoperative Diagnosis,10218-6,LOINC,2.16.840.1.113883.6.1,,10218-6,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section14,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,"Sigmoid diverticulosis, moderate
+Internal hemorrhoids
+Colon polyp, 6mm, ascending colon",Postprocedure Diagnosis,Postprocedure Diagnosis,59769-0,LOINC,2.16.840.1.113883.6.1,,59769-0,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,
+c-cda/isabella_jones/Procedure_Note.xml#section15,78a4b899cfebecc3d92bccbf5ccc237c,,2012-09-16 19:01:01-04:00,The patient was taken to the Endoscopy Recovery Unit in stable condition.,Procedure Disposition,Procedure Disposition,59775-7,LOINC,2.16.840.1.113883.6.1,,59775-7,,2.16.840.1.113883.6.1,,EHR,OMOP4976890,Type,ohdsi.type_concept,English,,,,UTF-8,,,,c-cda/isabella_jones/Procedure_Note.xml,,,

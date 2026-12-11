@@ -1,0 +1,3 @@
+k_care_site,s_care_site_name,k_location,s_source_system,m_source_system,i_exclude,i_exclude_reason
+c-cda:care_site:Good Health Clinic,Good Health Clinic,c-cda:location:Good Health Clinic,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda:care_site:Good Health Urgent Care,Good Health Urgent Care,c-cda:location:Good Health Urgent Care,c-cda/isabella_jones/CCD_1.xml,,,
