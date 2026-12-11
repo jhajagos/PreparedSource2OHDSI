@@ -24,6 +24,10 @@
 
     i_exclude : 1 indicates that this record should be ignored by the OHDSI mapper
 
+    h_ hint: guides how the OHDSI mapper handles a row, without being source data. For example
+    h_domain_fallback on source_result names the table ("Measurement" or "Observation") for a result
+    whose code does not map to either domain; empty means the row is not mapped.
+
     Initial concept derived from:
     https://github.com/jhajagos/CommonDataModelMapper/tree/master/omop_cdm
 
@@ -483,11 +487,16 @@ class SourceResultObject(PreparedSourceObject):
                 "s_source_system",
                 "m_source_system",
                 "i_exclude",
-                "i_exclude_reason"
+                "i_exclude_reason",
+                "h_domain_fallback"
                 ]
 
     def _meta_data(self):
-        return {"s_result_numeric_lower": "The source numeric lower limit for the normal range",
+        return {"h_domain_fallback": "Measurement or Observation: the OHDSI table for this result when its code does not "
+                                     "map to the Measurement or Observation domain (no concept, a local code, or "
+                                     "another domain). The row is written with a concept_id of 0. Empty: the row is "
+                                     "not mapped, unless the mapper config sets source_result_domain_fallback",
+                "s_result_numeric_lower": "The source numeric lower limit for the normal range",
                 "s_result_numeric_upper": "The source numeric upper limit for the normal range",
                 "m_result_numeric_lower": "Lower bound of the result range for the normal range",
                 "m_result_numeric_upper": "Upper bound of the result range for the normal range"}
