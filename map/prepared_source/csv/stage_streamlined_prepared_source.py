@@ -1,5 +1,6 @@
 from pyspark.sql import SparkSession
 from pyspark import SparkConf
+from pyspark.sql.utils import AnalysisException
 import json
 import argparse
 import logging
@@ -28,8 +29,12 @@ def main(config, spark):
         "source_device": prepared_source.SourceDeviceObject(),
         "source_provider": prepared_source.SourceProviderObject(),
         "source_note": prepared_source.SourceNoteObject(),
-        "source_relationship": prepared_source.SourceRelationshipObject()
+        "source_relationship": prepared_source.SourceRelationshipObject(),
+        "source_note_nlp": prepared_source.SourceNoteNLPObject()
     }
+
+    # Tables that are staged empty, rather than failing, when their CSV file is missing
+    optional_tables = ["source_note_nlp"]
 
     if "staging_table_uppercase_file_name" in config:
         staging_table_uppercase_file_name = config["staging_table_uppercase_file_name"]
@@ -51,7 +56,17 @@ def main(config, spark):
                 source_table = staging_table_prefix + table
             source_tables[table] = source_table
 
-    loaded_tables_dict = mapping_utilities.load_csv_to_sparc_df_dict(spark, source_tables, "csv", prepared_source_csv_table_path, prepared_source_csv_extension)
+    required_source_tables = {t: source_tables[t] for t in source_tables if t not in optional_tables}
+    loaded_tables_dict = mapping_utilities.load_csv_to_sparc_df_dict(spark, required_source_tables, "csv", prepared_source_csv_table_path, prepared_source_csv_extension)
+
+    for table in optional_tables:
+        if table in source_tables:
+            try:
+                loaded_tables_dict.update(mapping_utilities.load_csv_to_sparc_df_dict(spark, {table: source_tables[table]}, "csv",
+                                                                                    prepared_source_csv_table_path, prepared_source_csv_extension))
+            except AnalysisException:
+                logging.info(f"No CSV file for optional table '{table}'; staging it empty")
+                prepared_source_tables_to_exclude = prepared_source_tables_to_exclude + [table]
 
     for table in prepared_source_tables_to_exclude:
         loaded_tables_dict[table] = mapping_utilities.create_empty_table_from_table_object(spark, prepared_source_map[table])
