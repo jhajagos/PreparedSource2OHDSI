@@ -254,7 +254,7 @@ def build_note_nlp_data(p, patients, min_cell_size=0):
         "notes": as_int(count["n_notes"]),
         "notesTotal": as_int(count["n_notes_total"]),
         "concepts": as_int(count["n_note_nlp_concept_id"]),
-        "unmapped": as_int(count["n_r_unmapped"]),
+        "unmapped": as_int(count["n_r_unmapped"] or 0),  # blank when note_nlp is empty
         "perPerson": None,
         "perPersonBuckets": [],
         "topConcepts": [],

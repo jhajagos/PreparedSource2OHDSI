@@ -92,9 +92,10 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
         "source_note_nlp": prepared_source.SourceNoteNLPObject()
     }
     for table_name, table_object in optional_prepared_source_tables.items():
-        prepared_source_sdf_dict[table_name] = load_optional_prepared_source_table(spark, table_name, table_object,
-                                                                                   config["prepared_source_table_path"])
-    prepared_source_table_names += list(optional_prepared_source_tables)
+        sdf, found = load_optional_prepared_source_table(spark, table_name, table_object, config["prepared_source_table_path"])
+        prepared_source_sdf_dict[table_name] = sdf
+        if found:  # only tables with a file go into the exported catalog
+            prepared_source_table_names += [table_name]
 
     prepared_source_load_end_time = time.time()
     logging.info(f"Total time to load prepared source tables: {prepared_source_load_end_time - prepared_source_load_start_time} seconds")
@@ -1639,15 +1640,15 @@ def align_to_visit(source_sdf, ohdsi_person_sdf, visit_source_link_sdf, visit_jo
 
 def load_optional_prepared_source_table(spark, table_name, table_object, prepared_source_table_path):
     """Load a prepared source table that a source may not have; if its parquet file does not exist
-    use an empty table with the prepared source columns"""
+    use an empty table with the prepared source columns. Returns (sdf, whether the file was found)"""
     path = generate_parquet_path(prepared_source_table_path, table_name)
     try:
         sdf = spark.read.parquet(path)
         logging.info(f"Loaded '{table_name}' from '{path}'")
+        return sdf, True
     except AnalysisException:
         logging.info(f"No '{table_name}' at '{path}'; using an empty table")
-        sdf = mapping_utilities.create_empty_table_from_table_object(spark, table_object)
-    return sdf
+        return mapping_utilities.create_empty_table_from_table_object(spark, table_object), False
 
 
 def build_note_nlp(spark, source_note_nlp_sdf, ohdsi_note_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf, ohdsi,
