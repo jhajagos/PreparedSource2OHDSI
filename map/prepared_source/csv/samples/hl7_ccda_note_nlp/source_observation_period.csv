@@ -1,0 +1,4 @@
+s_person_id,s_start_observation_datetime,s_end_observation_datetime,m_source,m_source_code,m_source_code_type,m_source_code_type_oid,i_exclude,i_exclude_reason
+76fac4f04e29cbd3d0ee69c84e3a4e10,2008-03-20,2013-03-11,EHR,OMOP4976890,OHDSI,ohdsi.type_concept,,
+d4d2f77cc506bed0482f118c921d6293,1998-03-10,2013-08-01,EHR,OMOP4976890,OHDSI,ohdsi.type_concept,,
+78a4b899cfebecc3d92bccbf5ccc237c,1999-11-14,2014-10-15,EHR,OMOP4976890,OHDSI,ohdsi.type_concept,,
