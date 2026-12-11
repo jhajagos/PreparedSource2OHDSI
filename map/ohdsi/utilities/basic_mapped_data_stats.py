@@ -98,6 +98,25 @@ def main(spark, tbs, extended_queries, output_csv_files, output_base_directory):
                                                   "from note_nlp a join note n on a.note_id = n.note_id "
                                                   "group by a.term_exists, a.term_temporal, a.term_modifiers, a.nlp_system order by count(*) desc",
 
+                          # How each source_result row reached the CDM: by its concept's domain, by h_domain_fallback
+                          # (concept_id 0), or not at all ('not mapped' also counts rows dropped for having no person)
+                          "result_domain_routing_summary": "with r as (select g_id, s_person_id, s_code, s_code_type, s_name from source_result where i_exclude is null or cast(i_exclude as string) != '1'), "
+                                 "t as (select s_g_id, measurement_concept_id as concept_id, 'Measurement' as cdm_table from measurement where g_source_table_name = 'source_result' "
+                                 "union all select s_g_id, observation_concept_id as concept_id, 'Observation' as cdm_table from observation where g_source_table_name = 'source_result'), "
+                                 "rt as (select r.*, t.cdm_table, case when t.s_g_id is null then 'not mapped' when t.concept_id > 0 then 'concept domain' else 'domain fallback' end as routing "
+                                 "from r left outer join t on t.s_g_id = r.g_id) "
+                                 "select routing, cdm_table, count(*) as n_r, count(distinct s_person_id) as n, count(distinct s_code) as n_codes "
+                                 "from rt group by routing, cdm_table order by routing, cdm_table",
+
+                          "result_domain_routing": "with r as (select g_id, s_person_id, s_code, s_code_type, s_name from source_result where i_exclude is null or cast(i_exclude as string) != '1'), "
+                                 "t as (select s_g_id, measurement_concept_id as concept_id, 'Measurement' as cdm_table from measurement where g_source_table_name = 'source_result' "
+                                 "union all select s_g_id, observation_concept_id as concept_id, 'Observation' as cdm_table from observation where g_source_table_name = 'source_result'), "
+                                 "rt as (select r.*, t.cdm_table, case when t.s_g_id is null then 'not mapped' when t.concept_id > 0 then 'concept domain' else 'domain fallback' end as routing "
+                                 "from r left outer join t on t.s_g_id = r.g_id) "
+                                 "select routing, cdm_table, s_code, s_code_type, s_name, count(*) as n_r, count(distinct s_person_id) as n "
+                                 "from rt where routing != 'concept domain' "
+                                 "group by routing, cdm_table, s_code, s_code_type, s_name order by routing, count(*) desc",
+
                           "locations_count": "select count(*) as n_r, count(distinct location_id)  as n_location_id from location",
 
                           "provider_count": "select count(*) as n_r, count(distinct provider_id) as n_provider_id from provider",

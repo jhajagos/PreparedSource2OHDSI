@@ -724,6 +724,7 @@ from medications
    ,cast(NULL as STRING) as s_id --Row source identifier
    ,'synthea' as s_source_system --Source system row was extracted from
    ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
+   ,case when `TYPE` = 'numeric' then 'Measurement' else 'Observation' end as h_domain_fallback --Table for codes that map to neither domain (e.g., DALY, QALY)
 from observations o left outer join result_code_mapping rcm on o.`VALUE` = rcm.s_result_text and `TYPE` = 'text'
     """
 
@@ -784,6 +785,7 @@ from observations o left outer join result_code_mapping rcm on o.`VALUE` = rcm.s
    ,cast(NULL as STRING) as s_id --Row source identifier
    ,'synthea' as s_source_system --Source system row was extracted from
    ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
+   ,'Observation' as h_domain_fallback --Table for allergen codes that map to neither domain
 from allergies
     """
 

@@ -1137,6 +1137,8 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
 
     source_result_sdf = prepared_source_sdf_dict["source_result"]
     source_result_sdf = filter_out_i_excluded(source_result_sdf)
+    if "h_domain_fallback" not in source_result_sdf.columns:  # prepared source written before the field existed
+        source_result_sdf = source_result_sdf.withColumn("h_domain_fallback", F.lit(None).cast("string"))
 
     source_result_sdf = source_result_sdf.withColumn("s_g_id", F.col("g_id"))
 
@@ -1187,6 +1189,11 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
     source_result_matched_sdf = source_result_matched_sdf.withColumn("domain_id",
                                                                      F.col("g_measurement_concept_id_domain_id"))
 
+    # A result whose code does not map to Measurement or Observation (no concept, a local code or another domain)
+    # goes to the table named by h_domain_fallback, or by the optional config default, with a concept_id of 0
+    source_result_matched_sdf = add_result_domain_routing(source_result_matched_sdf,
+                                                          config.get("source_result_domain_fallback"))
+
     source_result_matched_sdf = source_result_matched_sdf.withColumn("g_source_table_name", F.lit("source_result"))
 
     source_result_matched_sdf = build_matched_tables_in_stages(source_result_sdf, source_result_matched_sdf, "source_result", config, output_path)
@@ -1222,7 +1229,8 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
                                                                 output_obj=ohdsi.MeasurementObject(),
                                                                 domain="Measurement",
                                                                 table_name="measurement",
-                                                                source_path=result_source_path)
+                                                                source_path=result_source_path,
+                                                                domain_filter=F.col("g_result_domain_id") == F.lit("Measurement"))
 
     ohdsi_sdf_dict["measurement"] += [ohdsi_measurement_sdf]
 
@@ -1253,7 +1261,8 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
                                                    output_obj=ohdsi.ObservationObject(),
                                                    domain="Observation",
                                                    table_name="observation",
-                                                   source_path=result_source_path)
+                                                   source_path=result_source_path,
+                                                   domain_filter=F.col("g_result_domain_id") == F.lit("Observation"))
 
     ohdsi_sdf_dict["observation"] += [ohdsi_observation_sdf]
 
@@ -2112,15 +2121,49 @@ def union_mapped_tables(spark_dataframe_list, identity_column):
     return union_sdf.select(columns)
 
 
+RESULT_DOMAINS = ("Measurement", "Observation")
+
+
+def add_result_domain_routing(source_result_matched_sdf, default_fallback=None):
+    """Add g_result_domain_id, the table a source_result row is written to:
+    - the domain of its code's standard concept, when that is Measurement or Observation;
+    - otherwise h_domain_fallback (case insensitive), or default_fallback when h_domain_fallback is empty, when
+      that is Measurement or Observation. This covers codes with no concept, local codes (source concept 0) and
+      codes in another domain. The row's standard concept is set to 0, as it is not in the table's domain; its
+      source concept is kept;
+    - otherwise null, and the row is not mapped.
+    """
+    if default_fallback is not None and default_fallback not in RESULT_DOMAINS:
+        raise ValueError(f"source_result_domain_fallback must be one of {RESULT_DOMAINS}, not '{default_fallback}'")
+    logging.info(f"source_result default domain fallback: {default_fallback}")
+
+    fallback = F.initcap(F.trim(F.col("h_domain_fallback")))
+    fallback = F.when(fallback.isin(*RESULT_DOMAINS), fallback)  # anything else, including '', is null
+    if default_fallback is not None:
+        fallback = F.coalesce(fallback, F.lit(default_fallback))
+
+    in_domain = F.coalesce(F.col("mapped_domain_id").isin(*RESULT_DOMAINS), F.lit(False))
+
+    sdf = source_result_matched_sdf.withColumn("g_result_domain_id",
+                                               F.when(in_domain, F.col("mapped_domain_id")).otherwise(fallback))
+    sdf = sdf.withColumn("g_measurement_concept_id",
+                         F.when(in_domain, F.col("g_measurement_concept_id")).otherwise(F.lit(0)))
+    return sdf
+
+
 def build_domain_filter(domain_name):
     """Build a filter which includes mapped concepts which have standard and non-standard mappings"""
     return ((F.col("mapped_domain_id") == F.lit(domain_name)) | ((F.col("domain_id") == F.lit(domain_name)) &
                                                                  (F.col("mapped_domain_id") == F.lit(0))))
 
 
-def build_mapped_domain_df(spark_ptr, source_matched_sdf, field_map, output_obj, domain, table_name, source_path):
+def build_mapped_domain_df(spark_ptr, source_matched_sdf, field_map, output_obj, domain, table_name, source_path,
+                           domain_filter=None):
+    """domain_filter: a column expression selecting the rows for the table; default build_domain_filter(domain)"""
 
-    domain_source_sdf = source_matched_sdf.filter(build_domain_filter(domain))  # Get only rows matching domain
+    if domain_filter is None:
+        domain_filter = build_domain_filter(domain)
+    domain_source_sdf = source_matched_sdf.filter(domain_filter)  # Get only rows matching domain
 
     domain_source_sdf = mapping_utilities.map_table_column_names(domain_source_sdf, field_map)  # Map column names
 
