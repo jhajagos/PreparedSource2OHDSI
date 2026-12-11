@@ -14,6 +14,7 @@ from ..build_note_nlp_samples import flatten_section_text, preceding_sentence_to
 
 SAMPLE_DIRECTORY = pathlib.Path(os.path.abspath(__file__)).parents[2] / "csv" / "samples" / "hl7_ccda_note_nlp"
 SNOMED_OID = "2.16.840.1.113883.6.96"
+HPO_OID = "obo.hpo"
 
 
 def read_csv(table):
@@ -50,12 +51,21 @@ class TestNoteNLPSample(unittest.TestCase):
     def test_annotation_codes_and_context(self):
         for row in self.nlp:
             with self.subTest(s_id=row["s_id"]):
-                self.assertTrue(row["s_note_nlp_code"].isdigit())
-                self.assertEqual(row["s_note_nlp_code_type_oid"], SNOMED_OID)
+                source = row["s_id"].split(":", 1)[0]
+                self.assertIn(source, ("ref", "dict", "hpo"))
+                self.assertEqual(row["s_nlp_system"], NLP_SYSTEMS[source])
+                if source == "hpo":
+                    # the tool's identifier in s_, the OMOP concept_code (changed at ingestion) in m_
+                    self.assertRegex(row["s_note_nlp_code"], r"^HP:\d{7}$")
+                    self.assertEqual(row["m_note_nlp_code"], row["s_note_nlp_code"].replace(":", "_"))
+                    self.assertEqual(row["s_note_nlp_code_type_oid"], HPO_OID)
+                    self.assertEqual(row["m_note_nlp_code_type_oid"], HPO_OID)
+                else:
+                    self.assertTrue(row["s_note_nlp_code"].isdigit())
+                    self.assertEqual(row["s_note_nlp_code_type_oid"], SNOMED_OID)
+                    self.assertEqual(row["m_note_nlp_code"], "")
                 self.assertIn(row["s_term_exists"], ("Y", "N"))
                 self.assertIn(row["s_term_temporal"], ("past", "present"))
-                self.assertIn(row["s_id"].split(":", 1)[0], ("ref", "dict"))
-                self.assertEqual(row["s_nlp_system"], NLP_SYSTEMS[row["s_id"].split(":", 1)[0]])
 
     def test_notes_link_to_people_and_encounters_in_the_sample(self):
         _, people = read_csv("source_person")
@@ -71,7 +81,12 @@ class TestNoteNLPSample(unittest.TestCase):
 
     def test_sample_covers_the_cases_a_mapper_needs(self):
         sources = {r["s_id"].split(":", 1)[0] for r in self.nlp}
-        self.assertEqual(sources, {"ref", "dict"})
+        self.assertEqual(sources, {"ref", "dict", "hpo"})
+        # two NLP systems annotating the same text
+        spans = {}
+        for r in self.nlp:
+            spans.setdefault((r["s_note_id"], r["s_offset"]), set()).add(r["s_id"].split(":", 1)[0])
+        self.assertTrue(any({"dict", "hpo"} <= found for found in spans.values()))
         self.assertTrue(any(r["s_term_exists"] == "N" for r in self.nlp))
         self.assertTrue(any(r["s_term_temporal"] == "past" for r in self.nlp))
         self.assertTrue(any(r["s_term_modifiers"] == "experiencer=family" for r in self.nlp))
