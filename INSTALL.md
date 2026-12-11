@@ -8,34 +8,50 @@ Databricks Spark environment or running locally.
 
 ### Setting up Databricks development environment
 
-To see the latest version of: https://pypi.org/project/databricks-connect/ 
+Earlier versions of these instructions installed `databricks-connect==12.2.14` and set it up
+with `databricks-connect configure`. That is the legacy Databricks Connect, for Databricks
+Runtime 12.2 LTS and below. It is deprecated, and those runtimes are past end of support:
+https://docs.databricks.com/dev-tools/databricks-connect-legacy.html
 
-You will need to configure your cluster to match the runtime supported by the
-databricks-connect library:
+The current Databricks Connect is for Databricks Runtime 13.3 LTS and above. It is built on
+Spark Connect, and it works differently from the legacy client:
 
-https://docs.databricks.com/en/dev-tools/databricks-connect/python/index.html
+- Install the `databricks-connect` version that matches your cluster's Databricks Runtime
+  (for example `16.4.*` for a 16.4 LTS cluster): https://pypi.org/project/databricks-connect/
+- Use the Python version that version requires, for example 3.12 for 16.4 and 3.11 for 15.4:
+  https://docs.databricks.com/aws/en/dev-tools/databricks-connect/requirements
+- Install it in its own Python environment. It conflicts with the `pyspark` package, so do not
+  install it in the environment you use to run the mapping locally (below).
+- There is no `databricks-connect configure` or `databricks-connect test`. Authenticate with a
+  Databricks configuration profile, for example one created by `databricks auth login`, and
+  create the session with `DatabricksSession` instead of `SparkSession`.
+- A Spark Connect session has no `sparkContext` and no RDD API, and cluster settings such as
+  `spark.driver.memory` and `spark.driver.extraJavaOptions` cannot be set from the client.
+  Set them in the cluster configuration.
 
+Installing:
+https://docs.databricks.com/aws/en/dev-tools/databricks-connect/python/install
+Migrating from the legacy client:
+https://docs.databricks.com/aws/en/dev-tools/databricks-connect/python/migrate
 
 ```bash
-pip install -U databricks-connect==12.2.14
+conda create --name DatabricksConnect python=3.12
+conda activate DatabricksConnect
+pip install "databricks-connect==16.4.*"  # match your cluster's Databricks Runtime
 ```
 
-#### Generate access token
+#### Running the mapping scripts with Databricks Connect
 
-See instructions for generating an access token:
-https://docs.databricks.com/en/dev-tools/auth.html#generate-a-token
+The mapping scripts are not yet ready for the current Databricks Connect. Without `-l`, they
+create their session with `SparkSession.builder.config(conf=...)` and set `spark.driver.*` and
+`spark.executor.*` options, which a Databricks Connect session does not accept. Until that is
+changed, run the scripts either:
 
-Save the token locally.
+- on the cluster itself, for example as a Databricks job or from a notebook, or
+- locally with `-l`, as described below.
 
-#### Databricks connect
-
-```bash
-databricks-connect configure
-```
-
-```bash
-databricks-connect test
-```
+The shared library code does not use `sparkContext` or RDDs, so it does not need to change for
+Databricks Connect.
 
 ### Running locally on Linux using PySpark
 

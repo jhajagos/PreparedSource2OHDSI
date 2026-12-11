@@ -212,12 +212,20 @@ def create_schema_from_table_object(table_object, add_g_id):
 
 
 def create_empty_table_from_table_object(spark, table_object, add_g_id=True):
+    """Return an empty Spark DataFrame with the columns of a prepared source or OHDSI table object.
+
+    Column types come from create_schema_from_table_object(); with add_g_id, an integer g_id column
+    is appended. Used for tables that a source does not populate, so the table is still written
+    with the expected columns.
+
+    The DataFrame is built from an empty list rather than spark.sparkContext.emptyRDD(), because
+    Spark Connect sessions, which Databricks Connect for Databricks Runtime 13.3 LTS and above
+    uses, have no sparkContext or RDD API. An empty list works the same way in a local session.
+    """
 
     schema = create_schema_from_table_object(table_object, add_g_id)
 
-    empty_rdd = spark.sparkContext.emptyRDD()
-
-    return spark.createDataFrame(empty_rdd, schema)
+    return spark.createDataFrame([], schema)
 
 
 def attach_catalog_dict(spark_ptr, table_catalog, domains_to_exclude=None):
