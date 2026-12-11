@@ -737,6 +737,7 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "s_section_code_type_oid": "The section code type OID",
                 "s_note_nlp": "The standardized term matched in the note",
                 "s_note_nlp_code": "The standardized term matched code in the note",
+                "m_note_nlp_code": "The code when it was changed during ingestion (e.g. an inactive or local code replaced); empty when s_note_nlp_code was kept as is",
                 "s_snippet": "The snippet of the note",
                 "s_term_temporal": "the extracted fact is present or just in the past"
                 }
