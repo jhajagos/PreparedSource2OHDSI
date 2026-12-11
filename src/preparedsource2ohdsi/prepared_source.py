@@ -726,7 +726,7 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "s_term_exists",
                 "s_term_temporal", "s_term_temporal_code", "s_term_temporal_code_type", "s_term_temporal_code_type_oid",
                 "s_term_modifiers", "s_term_modifiers_code", "s_term_modifiers_code_type", "s_term_modifiers_code_type_oid",
-                "s_nlp_datatetime",
+                "s_nlp_datetime",
                 ]
 
     def _meta_data(self):

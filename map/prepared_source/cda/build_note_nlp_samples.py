@@ -433,7 +433,7 @@ def annotate(sections, dictionary, nlp_datetime):
                 "s_term_exists": term_exists,
                 "s_term_temporal": term_temporal,
                 "s_term_modifiers": term_modifiers,
-                "s_nlp_datatetime": nlp_datetime,
+                "s_nlp_datetime": nlp_datetime,
             })
             rows.append(row)
     return rows
@@ -530,6 +530,6 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--output-directory", default=str(here.parent / "csv" / "samples" / "hl7_ccda_note_nlp"),
                         help="Directory to write the prepared source CSV files to")
     parser.add_argument("--nlp-datetime", default="2026-12-11 00:00:00",
-                        help="Value for s_nlp_datatetime; fixed so that the output is the same on every run")
+                        help="Value for s_nlp_datetime; fixed so that the output is the same on every run")
     args = parser.parse_args()
     main(args.samples_directory, args.vocabulary_path, args.output_directory, args.nlp_datetime)
