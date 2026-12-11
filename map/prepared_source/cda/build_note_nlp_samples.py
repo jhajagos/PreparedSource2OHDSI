@@ -15,12 +15,18 @@ The input is a set of HL7 C-CDA example documents (CC0), one directory per patie
    - "dict": a dictionary match of SNOMED clinical finding, disorder and procedure names and
      synonyms, from an OMOP vocabulary export (concept.parquet and concept_synonym.parquet).
      The longest match wins; matches that overlap a "ref" span are dropped.
+   - "hpo": a second NLP system, a dictionary match of active HPO (Human Phenotype Ontology) clinical
+     finding, disorder and morphologic abnormality names and synonyms. HPO concepts are non-standard
+     in OMOP, so these test mapping a source concept to its standard concept through "Maps to". It
+     can annotate the same text as the SNOMED annotations. s_note_nlp_code holds the identifier as HPO
+     tools write it (HP:0002018) and m_note_nlp_code the OMOP concept_code (HP_0002018), as a code
+     changed at ingestion.
    Each annotation gets a simple context: term_exists is "N" when a negation cue ("no", "denies",
    "negative for", ...) comes shortly before the term on the same line; term_temporal is "past" in
    history sections or after "history of", otherwise "present"; and term_modifiers notes
    "experiencer=family" in the family history section.
 
-The s_id of an annotation starts with "ref:" or "dict:", and s_nlp_system names the source.
+The s_id of an annotation starts with "ref:", "dict:" or "hpo:", and s_nlp_system names the source.
 s_offset is the 0-based character offset of the term in s_note_text, and
 s_note_text[offset:offset + len(s_lexical_variant)] == s_lexical_variant.
 
@@ -49,11 +55,21 @@ import preparedsource2ohdsi.prepared_source as ps  # noqa: E402
 
 HL7 = "{urn:hl7-org:v3}"
 SNOMED_OID = "2.16.840.1.113883.6.96"
+HPO_OID = "obo.hpo"  # map/ohdsi/mappings/oid_to_vocabulary_id.json
 
 # s_nlp_system for each annotation source
 NLP_SYSTEMS = {
     "ref": "C-CDA originalText reference",
     "dict": "build_note_nlp_samples.py SNOMED dictionary match",
+    "hpo": "build_note_nlp_samples.py HPO dictionary match",
+}
+
+# Which concepts each dictionary matches against
+DICTIONARY_FILTERS = {
+    # active, standard SNOMED findings, disorders and procedures
+    "SNOMED": {"standard": True, "classes": ["Clinical Finding", "Disorder", "Procedure"]},
+    # HPO concepts are all non-standard in OMOP (most map to SNOMED); skip qualifiers and observables
+    "HPO": {"standard": False, "classes": ["Clinical Finding", "Disorder", "Morph Abnormality"]},
 }
 LOINC_OID = "2.16.840.1.113883.6.1"
 
@@ -209,8 +225,9 @@ def candidate_ngrams(texts):
     return keys
 
 
-def load_snomed_dictionary(vocabulary_path, candidate_keys):
-    """{normalized term: (concept_code, concept_name)} for SNOMED terms that occur in the notes."""
+def load_dictionaries(vocabulary_path, candidate_keys):
+    """{vocabulary_id: {normalized term: (concept_code, concept_name)}} for the DICTIONARY_FILTERS
+    vocabularies, restricted to terms that occur in the notes."""
     from pyspark.sql import SparkSession
     from pyspark.sql import functions as F
     from pyspark.sql.types import StringType
@@ -218,12 +235,25 @@ def load_snomed_dictionary(vocabulary_path, candidate_keys):
     spark = SparkSession.builder.master("local[*]").appName("BuildNoteNLPSamples").getOrCreate()
     spark.sparkContext.setLogLevel("ERROR")
 
-    concept = spark.read.parquet(os.path.join(vocabulary_path, "concept.parquet")).filter(
-        (F.col("vocabulary_id") == "SNOMED") & F.col("invalid_reason").isNull() &
-        (F.col("standard_concept") == "S") &
-        F.col("concept_class_id").isin("Clinical Finding", "Disorder", "Procedure"))
+    all_concepts = spark.read.parquet(os.path.join(vocabulary_path, "concept.parquet"))
     synonym = spark.read.parquet(os.path.join(vocabulary_path, "concept_synonym.parquet")).filter(
         F.col("language_concept_id") == 4180186)  # English
+    keys = spark.createDataFrame([(k,) for k in candidate_keys], ["key"])
+    normalize_udf = F.udf(normalize_term, StringType())
+
+    dictionaries = {}
+    for vocabulary_id, spec in DICTIONARY_FILTERS.items():
+        concept = all_concepts.filter((F.col("vocabulary_id") == vocabulary_id) & F.col("invalid_reason").isNull() &
+                                      F.col("concept_class_id").isin(*spec["classes"]))
+        if spec["standard"]:
+            concept = concept.filter(F.col("standard_concept") == "S")
+        dictionaries[vocabulary_id] = match_terms(concept, synonym, keys, normalize_udf)
+    spark.stop()
+    return dictionaries
+
+
+def match_terms(concept, synonym, keys, normalize_udf):
+    from pyspark.sql import functions as F
 
     names = concept.select("concept_id", "concept_code", "concept_name",
                            F.col("concept_name").alias("term"), F.lit(0).alias("is_synonym"))
@@ -231,13 +261,9 @@ def load_snomed_dictionary(vocabulary_path, candidate_keys):
         "concept_id", "concept_code", "concept_name", F.col("concept_synonym_name").alias("term"),
         F.lit(1).alias("is_synonym"))
 
-    normalize_udf = F.udf(normalize_term, StringType())
     terms = names.unionByName(synonyms).withColumn("key", normalize_udf("term"))
-
-    keys = spark.createDataFrame([(k,) for k in candidate_keys], ["key"])
     matched = terms.join(F.broadcast(keys), "key").select(
         "key", "concept_id", "concept_code", "concept_name", "is_synonym").distinct().collect()
-    spark.stop()
 
     # One concept per term: prefer a preferred name over a synonym, then the lowest concept_id
     best = {}
@@ -379,7 +405,52 @@ def build_notes(patient_directories, known_encounters):
     return notes, sections
 
 
-def annotate(sections, dictionary, nlp_datetime):
+def dictionary_matches(text, dictionary, taken):
+    """Longest-match dictionary lookup over the tokens of text: [(start, end, code, name)].
+    Spans in taken (a list, updated in place) are skipped."""
+    found = []
+    toks = tokens(text)
+    i = 0
+    while i < len(toks):
+        match = None
+        for n in range(min(MAX_NGRAM, len(toks) - i), 0, -1):
+            key = " ".join(t for _, _, t in toks[i:i + n])
+            if usable_term(key) and key in dictionary:
+                match = (n, key)
+                break
+        if match:
+            n, key = match
+            start, end = toks[i][0], toks[i + n - 1][1]
+            if not any(start < e and s < end for s, e in taken):
+                taken.append((start, end))
+                code, name = dictionary[key]
+                found.append((start, end, code, name))
+            i += n
+        else:
+            i += 1
+    return found
+
+
+def code_fields(source, code, name):
+    """The s_ and m_ code fields of an annotation.
+
+    HPO tools write identifiers as HP:0002018, while OMOP's concept_code is HP_0002018. The sample
+    keeps the tool's form in s_note_nlp_code and puts the form changed at ingestion in m_note_nlp_code,
+    which the mapper prefers."""
+    if source == "hpo":
+        return {
+            "s_note_nlp": name, "s_note_nlp_code": code.replace("_", ":", 1),
+            "s_note_nlp_code_type": "HPO", "s_note_nlp_code_type_oid": HPO_OID,
+            "m_note_nlp": name, "m_note_nlp_code": code,
+            "m_note_nlp_code_type": "HPO", "m_note_nlp_code_type_oid": HPO_OID,
+        }
+    return {
+        "s_note_nlp": name, "s_note_nlp_code": code,
+        "s_note_nlp_code_type": "SNOMED", "s_note_nlp_code_type_oid": SNOMED_OID,
+    }
+
+
+def annotate(sections, dictionaries, nlp_datetime):
     nlp_obj = ps.SourceNoteNLPObject()
     rows = []
     for note, section, spans in sections:
@@ -399,27 +470,14 @@ def annotate(sections, dictionary, nlp_datetime):
             taken.append((start, end))
             annotations.append(("ref", start, end, code, display))
 
-        toks = tokens(text)
-        i = 0
-        while i < len(toks):
-            match = None
-            for n in range(min(MAX_NGRAM, len(toks) - i), 0, -1):
-                key = " ".join(t for _, _, t in toks[i:i + n])
-                if usable_term(key) and key in dictionary:
-                    match = (n, key)
-                    break
-            if match:
-                n, key = match
-                start, end = toks[i][0], toks[i + n - 1][1]
-                if not any(start < e and s < end for s, e in taken):
-                    taken.append((start, end))
-                    code, name = dictionary[key]
-                    annotations.append(("dict", start, end, code, name))
-                i += n
-            else:
-                i += 1
+        for start, end, code, name in dictionary_matches(text, dictionaries["SNOMED"], taken):
+            annotations.append(("dict", start, end, code, name))
 
-        for source, start, end, code, name in sorted(annotations, key=lambda a: a[1]):
+        # HPO is a separate NLP system: it can annotate the same text as the SNOMED annotations
+        for start, end, code, name in dictionary_matches(text, dictionaries["HPO"], []):
+            annotations.append(("hpo", start, end, code, name))
+
+        for source, start, end, code, name in sorted(annotations, key=lambda a: (a[1], a[0])):
             term_exists, term_temporal, term_modifiers = context(text, start, section_code)
             row = nlp_obj.dict_template()
             row.update({
@@ -432,10 +490,7 @@ def annotate(sections, dictionary, nlp_datetime):
                 "s_snippet": snippet(text, start, end),
                 "s_offset": str(start),
                 "s_lexical_variant": text[start:end],
-                "s_note_nlp": name,
-                "s_note_nlp_code": code,
-                "s_note_nlp_code_type": "SNOMED",
-                "s_note_nlp_code_type_oid": SNOMED_OID,
+                **code_fields(source, code, name),
                 "s_term_exists": term_exists,
                 "s_term_temporal": term_temporal,
                 "s_term_modifiers": term_modifiers,
@@ -509,8 +564,8 @@ def main(samples_directory, vocabulary_path, output_directory, nlp_datetime):
         finally:
             os.chdir(original_directory)
 
-    dictionary = load_snomed_dictionary(vocabulary_path, candidate_ngrams(n["s_note_text"] for n in notes))
-    nlp_rows = annotate(sections, dictionary, nlp_datetime)
+    dictionaries = load_dictionaries(vocabulary_path, candidate_ngrams(n["s_note_text"] for n in notes))
+    nlp_rows = annotate(sections, dictionaries, nlp_datetime)
 
     write_csv(os.path.join(output_directory, "source_note.csv"), notes, ps.SourceNoteObject().fields())
     write_csv(os.path.join(output_directory, "source_note_nlp.csv"), nlp_rows, ps.SourceNoteNLPObject().fields())
@@ -529,7 +584,7 @@ def main(samples_directory, vocabulary_path, output_directory, nlp_datetime):
 if __name__ == "__main__":
     here = pathlib.Path(__file__).parent
     parser = argparse.ArgumentParser(description="Build sample prepared source CSV files, with notes annotated "
-                                                 "with SNOMED CT terms, from the HL7 C-CDA example documents.")
+                                                 "with SNOMED CT and HPO terms, from the HL7 C-CDA example documents.")
     parser.add_argument("-s", "--samples-directory", default=str(here / "test" / "samples" / "hl7_ccda_examples"),
                         help="Directory with one subdirectory of C-CDA XML files per patient")
     parser.add_argument("-v", "--vocabulary-path", required=True,

@@ -1,4 +1,4 @@
-# Sample prepared source with notes and SNOMED CT annotations
+# Sample prepared source with notes and SNOMED CT and HPO annotations
 
 A small prepared source, as CSV files, for testing the mapping of `source_note` to `note` and of
 `source_note_nlp` to `note_nlp`. It is built from twelve HL7 C-CDA example documents for three fictional
@@ -8,7 +8,7 @@ patients (see `map/prepared_source/cda/test/samples/hl7_ccda_examples/`, CC0).
 |---|---|---|
 | `source_person.csv` | 3 | Isabella Jones, Eve Betterhalf, Adam Everyman |
 | `source_note.csv` | 171 | One note per document section with narrative text |
-| `source_note_nlp.csv` | 369 | SNOMED CT terms found in the notes (125 distinct codes, in 133 notes) |
+| `source_note_nlp.csv` | 553 | SNOMED CT terms (369 rows, 125 distinct codes, in 133 notes) and HPO terms (184 rows, 57 distinct codes, in 73 notes) found in the notes |
 | `source_condition.csv`, `source_procedure.csv`, `source_medication.csv`, `source_result.csv`, `source_encounter.csv`, ... | | The structured entries, from the CDA mapper |
 
 The CSV files use the prepared source field names, so they can be staged with
@@ -40,9 +40,18 @@ mapping carries every field through, not to measure NLP accuracy.
 - **`dict:`** (361 rows): a dictionary match of the names and English synonyms of active, standard
   SNOMED CT clinical findings, disorders and procedures (Athena vocabulary v5.0 29-AUG-26). The longest
   match wins; ordinary words that are also SNOMED names ("normal", "plan", "diet", ...) are skipped.
+- **`hpo:`** (184 rows): a second NLP system, a dictionary match of the names and English synonyms of
+  active HPO (Human Phenotype Ontology) clinical findings, disorders and morphologic abnormalities, with
+  the same rules. It runs independently, so it can annotate the same text as a `dict:` row (144 spans
+  have both). HPO concepts are non-standard in OMOP and map to standard SNOMED concepts through
+  "Maps to", so these rows test mapping through a source concept.
+  `s_note_nlp_code` holds the identifier as HPO tools write it (`HP:0002018`), which is not an OMOP
+  `concept_code`; `m_note_nlp_code` holds the code changed at ingestion to the OMOP form (`HP_0002018`),
+  which the mapper uses. Both have the code type `HPO` and the OID `obo.hpo`.
 
-`s_nlp_system` names the source: `C-CDA originalText reference` for `ref:` rows and
-`build_note_nlp_samples.py SNOMED dictionary match` for `dict:` rows.
+`s_nlp_system` names the source: `C-CDA originalText reference` for `ref:` rows,
+`build_note_nlp_samples.py SNOMED dictionary match` for `dict:` rows and
+`build_note_nlp_samples.py HPO dictionary match` for `hpo:` rows.
 
 `s_offset` is the 0-based character offset of the term in `s_note_text`, so
 `s_note_text[s_offset:s_offset + len(s_lexical_variant)] == s_lexical_variant`. `s_snippet` is up to 60
@@ -50,13 +59,28 @@ characters either side.
 
 Context, by simple rules:
 
-- `s_term_exists` is `N` (30 rows) when a negation cue ("no", "denies", "without", "negative for", ...)
+- `s_term_exists` is `N` (30 SNOMED and 21 HPO rows) when a negation cue ("no", "denies", "without", "negative for", ...)
   comes within six words before the term in the same sentence, and no word such as "but" or "positive"
   comes between. Lists are not handled: in "No distension, tenderness, or guarding, obese", "obese" is
   marked `N`.
-- `s_term_temporal` is `past` (23 rows) in the history of past illness and history of procedures sections,
+- `s_term_temporal` is `past` (23 SNOMED and 13 HPO rows) in the history of past illness and history of procedures sections,
   or after "history of", "h/o", "s/p" or "status post"; otherwise `present`.
-- `s_term_modifiers` is `experiencer=family` (5 rows) in the family history section.
+- `s_term_modifiers` is `experiencer=family` (5 SNOMED and 5 HPO rows) in the family history section.
+
+## Mapping to OHDSI
+
+`map/prepared_source/csv/stage_streamlined_prepared_source.py` stages these files (with `source_device`,
+`source_encounter_map`, `source_person_map`, `source_payer`, `source_encounter_detail` and
+`source_relationship` in `prepared_source_tables_to_exclude`), and `map/ohdsi/map_prepared_source_to_ohdsi_cdm.py`
+maps them. With the Athena vocabulary v5.0 29-AUG-26 the result is 171 `note` rows and 553 `note_nlp` rows.
+Every annotation gets a `note_nlp_concept_id`, and all but those in one section get a `section_concept_id`
+(that section's LOINC code is not in the vocabulary). Each HPO row gets its HPO concept as
+`note_nlp_source_concept_id` and a standard SNOMED concept as `note_nlp_concept_id`. Where both
+dictionaries annotate the same text, they agree on the standard concept in 140 of 144 cases; for example
+"Hives" is Urticaria through HPO and Wheal through SNOMED.
+
+An annotation is linked to its note by `s_note_id` = the note's `s_id`. `source_note_nlp` is optional: if the
+CSV file or the staged parquet file is missing, an empty table is used and `note_nlp` is written empty.
 
 ## Regenerating
 

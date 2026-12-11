@@ -199,6 +199,11 @@
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .grid-multiples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .grid-concepts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .tiles.tiles-compact { margin-bottom: 16px; }
+  .card-subtitle { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 18px 0 10px; }
+  .card-subtitle:first-of-type { margin-top: 0; }
+  .empty-note { font-size: 12.5px; color: var(--ink-mute); margin: 0; }
+  #section-note-nlp [hidden] { display: none; }  /* .tiles and .grid-concepts set display: grid */
 
   .card {
     background: var(--surface);
@@ -567,6 +572,28 @@
     </div>
   </section>
 
+  <!-- ============ note nlp ============ -->
+  <section id="section-note-nlp" hidden>
+    <div class="section-head">
+      <h2>Note NLP annotations</h2>
+      <span class="section-note">note_nlp rows, attributed to patients through their note</span>
+    </div>
+    <div class="tiles tiles-compact" id="note-nlp-tiles"></div>
+    <p class="empty-note" id="note-nlp-empty" hidden></p>
+    <div class="grid-concepts" id="note-nlp-charts">
+      <div class="card">
+        <p class="card-title">Top annotated concepts <span class="n">patients (n), top 10</span></p>
+        <div class="barlist wide" id="chart-note-nlp-concepts"></div>
+      </div>
+      <div class="card">
+        <p class="card-subtitle">Patients by number of annotations</p>
+        <div class="barlist wide" id="chart-note-nlp-per-person"></div>
+        <p class="card-subtitle">Term context <span class="n">(annotations; one can be both absent and past)</span></p>
+        <div class="barlist wide" id="chart-note-nlp-context"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ treemaps ============ -->
   <section>
     <div class="section-head">
@@ -708,7 +735,7 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       var w = Math.max(2, 100 * r.value / max);
       fill.style.width = w + "%";
       fill.style.background = r.color;
-      fill.title = r.label + ": " + fmt(r.value) + (opts.suffix ? " " + opts.suffix : "");
+      fill.title = r.title || (r.label + ": " + fmt(r.value) + (opts.suffix ? " " + opts.suffix : ""));
 
       var val = el("div", "barrow-val tabular", row);
       val.textContent = fmt(r.value);
@@ -726,6 +753,48 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
 
   // ---------------- visit type resolution (by distinct patients, n) ----------------
   renderBarlist("chart-visittype", D.visitType, { wide: true, suffix: "patients" });
+
+  // ---------------- note nlp ----------------
+  (function () {
+    var N = D.noteNlp;
+    if (!N) return;  // stats run made before the note_nlp queries existed
+    document.getElementById("section-note-nlp").hidden = false;
+    var empty = document.getElementById("note-nlp-empty");
+    var charts = document.getElementById("note-nlp-charts");
+    var tilesHost = document.getElementById("note-nlp-tiles");
+    if (N.annotations === 0 || N.suppressed) {
+      tilesHost.hidden = true;
+      charts.hidden = true;
+      empty.hidden = false;
+      empty.textContent = N.annotations === 0
+        ? "No note_nlp rows in this run."
+        : fmt(N.annotations) + " annotations; fewer than " + fmt(D.meta.minCellSize) +
+          " patients have any, so no breakdown is shown (cell suppression).";
+      return;
+    }
+    var pp = N.perPerson;
+    var tiles = [
+      { label: "Annotations", value: fmt(N.annotations), sub: "mean " + pp.mean + " / annotated patient" },
+      { label: "Patients with annotations", value: fmt(N.patients), sub: pct(N.patients, N.cohortPatients) + " of cohort" },
+      { label: "Notes annotated", value: fmt(N.notes), sub: pct(N.notes, N.notesTotal) + " of " + fmt(N.notesTotal) + " notes" },
+      { label: "Distinct concepts", value: fmt(N.concepts), sub: fmt(N.unmapped) + " annotations without a concept" },
+      { label: "Annotations per patient", value: "median " + pp.median,
+        sub: "IQR " + pp.p25 + "–" + pp.p75 + (pp.min !== undefined ? " · range " + pp.min + "–" + pp.max : "") }
+    ];
+    tiles.forEach(function (t) {
+      var tile = el("div", "tile", tilesHost);
+      el("span", "tile-label", tile).textContent = t.label;
+      el("span", "tile-value tabular", tile).textContent = t.value;
+      el("span", "tile-sub", tile).textContent = t.sub;
+    });
+    N.topConcepts.forEach(function (r) {
+      r.title = r.label + " (" + r.domain + "): " + fmt(r.value) + " patients · " + fmt(r.n_r) +
+        " annotations · " + fmt(r.absent) + " absent · " + fmt(r.past) + " past";
+    });
+    renderBarlist("chart-note-nlp-concepts", N.topConcepts, { wide: true });
+    renderBarlist("chart-note-nlp-per-person", N.perPersonBuckets, { wide: true, suffix: "patients" });
+    renderBarlist("chart-note-nlp-context", N.context, { wide: true, suffix: "annotations" });
+  })();
 
   // ---------------- data quality panel ----------------
   (function () {

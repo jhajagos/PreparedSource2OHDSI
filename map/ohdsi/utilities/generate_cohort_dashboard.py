@@ -229,6 +229,101 @@ def derive_source_label(cdm_source):
     return "unspecified source"
 
 
+NOTE_NLP_CONTEXTS = [
+    # (label, predicate on a note_nlp_term_counts row)
+    ("Present", lambda r: r["term_exists"] != "N" and r["term_temporal"] != "past"
+                          and "family" not in (r["term_modifiers"] or "").lower()),
+    ("Absent (negated)", lambda r: r["term_exists"] == "N"),
+    ("Past / history", lambda r: r["term_temporal"] == "past"),
+    ("Family member", lambda r: "family" in (r["term_modifiers"] or "").lower()),
+]
+
+
+def build_note_nlp_data(p, patients, min_cell_size=0):
+    """Note NLP section: annotation counts, annotations per patient, top concepts by patients and
+    term context. Returns None for a stats run made before these queries existed."""
+    if not p("count_note_nlp").exists():
+        return None
+
+    count = read_single(p("count_note_nlp"))
+    annotations = as_int(count["n_r"])
+    result = {
+        "annotations": annotations,
+        "patients": as_int(count["n"]),
+        "cohortPatients": patients,
+        "notes": as_int(count["n_notes"]),
+        "notesTotal": as_int(count["n_notes_total"]),
+        "concepts": as_int(count["n_note_nlp_concept_id"]),
+        "unmapped": as_int(count["n_r_unmapped"] or 0),  # blank when note_nlp is empty
+        "perPerson": None,
+        "perPersonBuckets": [],
+        "topConcepts": [],
+        "context": [],
+        "suppressed": False,
+    }
+    if annotations == 0:
+        return result
+
+    small = min_cell_size > 0 and 0 < result["patients"] < min_cell_size
+    if small:
+        # too few patients with annotations to show any breakdown
+        result["patients"] = None
+        result["suppressed"] = True
+        return result
+
+    per_person = {
+        "p25": as_float(count["p25_per_person"], 1),
+        "median": as_float(count["p50_per_person"], 1),
+        "p75": as_float(count["p75_per_person"], 1),
+        "mean": as_float(count["mean_per_person"], 1),
+    }
+    if min_cell_size <= 0:
+        # the extremes can each describe a single patient, so they are only shown without suppression
+        per_person["min"] = as_int(count["min_per_person"])
+        per_person["max"] = as_int(count["max_per_person"])
+    result["perPerson"] = per_person
+
+    # patients by number of annotations, in bucket order; small buckets are merged by suppress_and_merge
+    bucket_rows = sorted(read_csv(p("note_nlp_per_person")), key=lambda r: as_int(r["bucket_order"]))
+    order = {r["bucket"]: i for i, r in enumerate(bucket_rows)}
+    buckets = suppress_and_merge(bucket_rows, "n", lambda r: r["bucket"] + " annotation" + ("" if r["bucket"] == "1" else "s"),
+                                 min_cell_size)
+    buckets.sort(key=lambda pair: order.get(pair[0].split(" ")[0], len(order)))
+    result["perPersonBuckets"] = [
+        {"label": label, "value": value,
+         "color": "var(--ink-mute)" if label.lower().startswith(NEUTRAL_LABEL_PREFIXES) else color_s(1)}
+        for label, value in buckets
+    ]
+
+    concept_rows = [r for r in read_csv(p("note_nlp_concepts_count")) if as_int(r["note_nlp_concept_id"]) > 0]
+    if min_cell_size > 0:
+        concept_rows = [r for r in concept_rows if as_int(r["n"]) >= min_cell_size]
+    concept_rows.sort(key=lambda r: (-as_int(r["n"]), -as_int(r["n_r"])))
+    result["topConcepts"] = [
+        {"label": short_name(r["concept_name"]), "value": as_int(r["n"]), "color": color_s(1),
+         "domain": r["domain_id"], "n_r": as_int(r["n_r"]),
+         "absent": as_int(r["n_r_absent"]), "past": as_int(r["n_r_past"])}
+        for r in concept_rows[:10]
+    ]
+
+    # term context, by annotations (n_r); a context with few patients is not shown
+    term_rows = read_csv(p("note_nlp_term_counts"))
+    context = []
+    for label, predicate in NOTE_NLP_CONTEXTS:
+        matching = [r for r in term_rows if predicate(r)]
+        n_r = sum(as_int(r["n_r"]) for r in matching)
+        if n_r == 0:
+            continue
+        # patients per context cannot be summed across rows; the largest row is a lower bound
+        n_lower = max(as_int(r["n"]) for r in matching)
+        if min_cell_size > 0 and n_lower < min_cell_size:
+            continue
+        context.append({"label": label, "value": n_r, "color": color_s(1)})
+    result["context"] = context
+
+    return result
+
+
 def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measurements=50):
     d = pathlib.Path(stats_dir)
 
@@ -428,6 +523,13 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
                        "concept_name", as_int(count_notes["n_r"])),
     ]
 
+    # note_nlp only when the stats run has its queries and there are annotations
+    if p("note_nlp_concepts_count").exists():
+        count_note_nlp = read_single(p("count_note_nlp"))
+        if as_int(count_note_nlp["n_r"]) > 0:
+            treemaps.append(build_treemap("note_nlp", "Note NLP", "note_nlp", read_csv(p("note_nlp_concepts_count")),
+                                          "concept_name", as_int(count_note_nlp["n_r"])))
+
     for tm in treemaps:
         computed_total = sum(it["n_r"] for it in tm["items"]) + tm["other_n_r"]
         assert computed_total == tm["total_n_r"], (
@@ -496,6 +598,15 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
             "max": as_float(r["max_value_as_number"]),
         })
 
+    note_nlp = build_note_nlp_data(p, patients, min_cell_size)
+    if note_nlp is not None and note_nlp["annotations"] > 0:
+        unmapped = note_nlp["unmapped"]
+        data_quality.append({
+            "text": f"Note NLP concept mapping &mdash; {unmapped:,} annotation(s) without a concept",
+            "detail": f"{note_nlp['annotations'] - unmapped:,} of {note_nlp['annotations']:,} note_nlp rows "
+                      f"have note_nlp_concept_id &gt; 0",
+        })
+
     # ---------------- metadata ----------------
     stats_run_tag = d.name
     stats_run_label = stats_run_tag
@@ -560,6 +671,7 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
         "domainOverview": domain_overview,
         "treemaps": treemaps,
         "measurements": measurements,
+        "noteNlp": note_nlp,
     }
 
 

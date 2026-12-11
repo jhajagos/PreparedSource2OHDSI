@@ -11,6 +11,8 @@ import pprint
 import time
 import preparedsource2ohdsi.mapping_utilities as mapping_utilities
 from pyspark.sql.types import DoubleType
+from pyspark.sql.utils import AnalysisException
+import preparedsource2ohdsi.prepared_source as prepared_source
 
 logging.basicConfig(level=logging.INFO)
 
@@ -85,6 +87,16 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
     prepared_source_load_start_time = time.time()
     prepared_source_sdf_dict = mapping_utilities.load_parquet_from_table_names(spark, prepared_source_table_names,
                                                                                config["prepared_source_table_path"])
+    # Optional prepared source tables: an empty table is used when one was not staged
+    optional_prepared_source_tables = {
+        "source_note_nlp": prepared_source.SourceNoteNLPObject()
+    }
+    for table_name, table_object in optional_prepared_source_tables.items():
+        sdf, found = load_optional_prepared_source_table(spark, table_name, table_object, config["prepared_source_table_path"])
+        prepared_source_sdf_dict[table_name] = sdf
+        if found:  # only tables with a file go into the exported catalog
+            prepared_source_table_names += [table_name]
+
     prepared_source_load_end_time = time.time()
     logging.info(f"Total time to load prepared source tables: {prepared_source_load_end_time - prepared_source_load_start_time} seconds")
 
@@ -1317,6 +1329,15 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
     note_build_end_time = time.time()
     logging.info(f"Finished processing source note (Total elapsed time: {format_log_time(note_build_start_time, note_build_end_time)})")
 
+    # Note NLP
+    logging.info("Started building note_nlp table")
+    note_nlp_build_start_time = time.time()
+    source_note_nlp_sdf = prepared_source_sdf_dict["source_note_nlp"]
+    ohdsi_sdf_dict["note_nlp"] = build_note_nlp(spark, source_note_nlp_sdf, ohdsi_note_sdf, concept_sdf,
+                                                oid_to_vocab_sdf, concept_map_sdf, ohdsi, output_path)
+    note_nlp_build_end_time = time.time()
+    logging.info(f"Finished processing source note_nlp (Total elapsed time: {format_log_time(note_nlp_build_start_time, note_nlp_build_end_time)})")
+
     # Metadata tables
     logging.info("Generating metadata")
 
@@ -1398,7 +1419,6 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
 
         "specimen": ohdsi.SpecimenObject(),
 
-        "note_nlp": ohdsi.NoteNlpObject(),
 
         "cost": ohdsi.CostObject(),
         "cohort_definition": ohdsi.CohortDefinitionObject(),
@@ -1617,6 +1637,76 @@ def align_to_visit(source_sdf, ohdsi_person_sdf, visit_source_link_sdf, visit_jo
     source_sdf = source_sdf.select("c.*", F.col("v.visit_occurrence_id").alias("g_visit_occurrence_id"))
 
     return source_sdf
+
+def load_optional_prepared_source_table(spark, table_name, table_object, prepared_source_table_path):
+    """Load a prepared source table that a source may not have; if its parquet file does not exist
+    use an empty table with the prepared source columns. Returns (sdf, whether the file was found)"""
+    path = generate_parquet_path(prepared_source_table_path, table_name)
+    try:
+        sdf = spark.read.parquet(path)
+        logging.info(f"Loaded '{table_name}' from '{path}'")
+        return sdf, True
+    except AnalysisException:
+        logging.info(f"No '{table_name}' at '{path}'; using an empty table")
+        return mapping_utilities.create_empty_table_from_table_object(spark, table_object), False
+
+
+def build_note_nlp(spark, source_note_nlp_sdf, ohdsi_note_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf, ohdsi,
+                   output_path):
+    """Map source_note_nlp to note_nlp. An annotation is linked to its note by s_note_id = note.s_id; annotations
+    of notes that were not mapped (e.g., excluded or without a person) are dropped."""
+
+    source_note_nlp_sdf = source_note_nlp_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_note_nlp_sdf = source_note_nlp_sdf.alias("a").join(ohdsi_note_sdf.alias("n"),
+                                                              F.col("a.s_note_id") == F.col("n.s_id"), how="inner"). \
+        select("a.*", F.col("n.note_id").alias("g_note_id"), F.col("n.g_source_system").alias("g_source_system"))
+
+    # The section is a LOINC document section code
+    source_note_nlp_sdf = mapped_and_source_standard_code_mapper(source_note_nlp_sdf, concept_sdf, oid_to_vocab_sdf,
+                                                                 concept_map_sdf,
+                                                                 "m_section_code", "m_section_code_type_oid",
+                                                                 "s_section_code", "s_section_code_type_oid",
+                                                                 "g_section_source_concept_id", "g_section_concept_id")
+
+    # m_note_nlp_code holds a code that was changed during ingestion and is preferred over s_note_nlp_code
+    source_note_nlp_sdf = mapped_and_source_standard_code_mapper(source_note_nlp_sdf, concept_sdf, oid_to_vocab_sdf,
+                                                                 concept_map_sdf,
+                                                                 "m_note_nlp_code", "m_note_nlp_code_type_oid",
+                                                                 "s_note_nlp_code", "s_note_nlp_code_type_oid",
+                                                                 "g_note_nlp_source_concept_id", "g_note_nlp_concept_id")
+
+    source_note_nlp_sdf = source_note_nlp_sdf.withColumn("g_nlp_datetime", F.to_timestamp("s_nlp_datetime"))
+    source_note_nlp_sdf = source_note_nlp_sdf.withColumn("g_nlp_date", F.to_date("g_nlp_datetime"))
+    source_note_nlp_sdf = source_note_nlp_sdf.withColumn("g_offset", F.col("s_offset").cast("string"))
+    source_note_nlp_sdf = source_note_nlp_sdf.withColumn("g_source_table_name", F.lit("source_note_nlp"))
+
+    note_nlp_source_field_map = {
+        "g_id": "note_nlp_id",
+        "g_note_id": "note_id",
+        "g_section_concept_id": "section_concept_id",
+        "s_snippet": "snippet",
+        "g_offset": "offset",
+        "s_lexical_variant": "lexical_variant",
+        "g_note_nlp_concept_id": "note_nlp_concept_id",
+        "g_note_nlp_source_concept_id": "note_nlp_source_concept_id",
+        "s_nlp_system": "nlp_system",
+        "g_nlp_date": "nlp_date",
+        "g_nlp_datetime": "nlp_datetime",
+        "s_term_exists": "term_exists",
+        "s_term_temporal": "term_temporal",
+        "s_term_modifiers": "term_modifiers",
+        "s_id": "s_id",
+        "g_source_table_name": "g_source_table_name",
+        "s_g_id": "s_g_id",
+        "g_source_system": "g_source_system"
+    }
+
+    source_note_nlp_sdf = mapping_utilities.map_table_column_names(source_note_nlp_sdf, note_nlp_source_field_map)
+    ohdsi_note_nlp_sdf = mapping_utilities.column_names_to_align_to(source_note_nlp_sdf, ohdsi.NoteNlpObject())
+
+    return mapping_utilities.write_parquet_file_and_reload(spark, ohdsi_note_nlp_sdf, "note_nlp", output_path)
+
 
 def add_g_source_system(sdf):
     sdf = sdf.withColumn("g_source_system", F.coalesce(F.col("m_source_system"), F.col("s_source_system")))
