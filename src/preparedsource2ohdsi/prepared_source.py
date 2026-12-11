@@ -29,7 +29,6 @@
 
 """
 
-#TODO: Add PreparedSourceNote()
 
 
 class PreparedSourceObject(object):
@@ -54,8 +53,10 @@ class PreparedSourceObject(object):
                 "s_source_system": "Source system row was extracted from",
                 "m_source_system": "Mapped source system the row was extracted from",
                 "i_exclude": "Value of 1 instructs the mapper to skip the row",
+                "i_exclude_reason": "Reason for exclusion (e.g., duplicate)",
                 "k_provider": "Foreign key to the provider",
-                "k_care_site": "Foreign key to the care care site"
+                "k_care_site": "Foreign key to the care site",
+                "k_location": "Foreign key to the location"
                 }
 
     def _meta_data(self):
@@ -86,6 +87,10 @@ class SourcePersonObject(PreparedSourceObject):
                 "m_gender_code_type_oid",
                 "s_birth_datetime",
                 "s_death_datetime",
+                "s_death_source",
+                "s_death_source_code",
+                "s_death_source_code_type",
+                "s_death_source_code_type_oid",
                 "m_death_source",
                 "m_death_source_code",
                 "m_death_source_code_type",
@@ -107,19 +112,17 @@ class SourcePersonObject(PreparedSourceObject):
                 "m_ethnicity_code_type",
                 "m_ethnicity_code_type_oid",
                 "k_location",
-                "i_exclude",
                 "s_id",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
         ]
-
-    def _meta_data(self):
-        return {}
 
     def _meta_data(self):
         return {"s_gender": "Source gender description",
                 "s_gender_code": "Source gender code",
-                "s_gender_code_type": "Source gender code type (human readable & OPTIONAL)",
+                "s_gender_code_type": "Source gender code type (human-readable & OPTIONAL)",
                 "s_gender_code_type_oid": "Source gender code type specified by OID (used in OHDSI mapping)",
                 "m_gender": "Mapped by ETL gender description",
                 "m_gender_code": "Mapped by ETL gender code (See: https://phinvads.cdc.gov/vads/ViewCodeSystem.action?id=2.16.840.1.113883.12.1)",
@@ -127,17 +130,40 @@ class SourcePersonObject(PreparedSourceObject):
                 "m_gender_code_type_oid": "Mapped by ETL gender code type by OID (Gender 2.16.840.1.113883.12.1)",
                 "s_race": "Source race (Black, white, etc) description",
                 "s_race_code": "Source race code",
-                "s_race_code_type": "Source race code type (human readable & OPTIONAL)",
+                "s_race_code_type": "Source race code type (human-readable & OPTIONAL)",
                 "m_race_code": "See: https://athena.ohdsi.org/search-terms/terms?domain=Race&standardConcept=Standard&page=1&pageSize=15&query=",
                 "m_race_code_type_oid": "Use 'ohdsi.race' for OHDSI standard race codes",
                 "s_ethnicity": "Source ethnicity description (Hispanic, Not Hispanic)",
                 "s_ethnicity_code": "Source ethnicity code",
-                "s_ethnicity_code_type": "Source gender code type (human readable & OPTIONAL)",
+                "s_ethnicity_code_type": "Source gender code type (human-readable & OPTIONAL)",
                 "s_ethnicity_code_type_oid": "Source ethnicity code type specified by OID (used in OHDSI mapping)",
                 "m_ethnicity_code": "See: https://athena.ohdsi.org/search-terms/terms?domain=Ethnicity&standardConcept=Standard&page=1&pageSize=15&query=",
                 "m_ethnicity_code_type_oid": "Use 'ohdsi.ethnicity' for standard OHDSI ethnicity codes",
-                "k_location": "Key value to location in source_location table"
                 }
+
+
+class SourcePersonAddressHistoryObject(PreparedSourceObject):
+    """Stores the history of addresses for a person"""
+    def _fields(self):
+        return ["s_person_id",
+                "s_start_datetime",
+                "s_end_datetime",
+                "k_location",
+                "s_address_type",
+                "s_address_type_code",
+                "s_address_type_code_type",
+                "s_address_type_code_type_oid",
+                "s_source_system",
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
+        ]
+
+    def _table_name(self):
+        return "source_person_address_history"
+
+    def _meta_data(self):
+        return {}
 
 
 class SourcePersonMapObject(PreparedSourceObject):
@@ -146,9 +172,12 @@ class SourcePersonMapObject(PreparedSourceObject):
         return [
                 "s_person_id",
                 "s_map_name",
-                "s_source_system",
                 "s_sequence_id",
-                "s_alternative_id"
+                "s_alternative_id",
+                "s_source_system",
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
         ]
 
     def _meta_data(self):
@@ -165,7 +194,9 @@ class SourceObservationPeriodObject(PreparedSourceObject):
                 "m_source",
                 "m_source_code",
                 "m_source_code_type",
-                "m_source_code_type_oid"
+                "m_source_code_type_oid",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
     def _meta_data(self):
         return {}
@@ -209,10 +240,11 @@ class SourceEncounterObject(PreparedSourceObject):
                 "m_admitting_source_code_type_oid",
                 "k_care_site",
                 "k_provider",
-                "i_exclude",
                 "s_id",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
 
     def _meta_data(self):
@@ -225,9 +257,12 @@ class SourceEncounterMapObject(PreparedSourceObject):
         return [
                 "s_encounter_id",
                 "s_map_name",
-                "s_source_system",
                 "s_sequence_id",
-                "s_alternative_id"
+                "s_alternative_id",
+                "s_source_system",
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
         ]
 
     def _meta_data(self):
@@ -256,10 +291,12 @@ class SourceEncounterDetailObject(PreparedSourceObject):
                 "m_visit_detail_source_code",
                 "m_visit_detail_source_code_type",
                 "m_visit_detail_source_code_type_oid",
-                "i_exclude",
+                "k_provider",
                 "s_id",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
 
     def _meta_data(self):
@@ -269,28 +306,6 @@ class SourceEncounterDetailObject(PreparedSourceObject):
 class SourceConditionObject(PreparedSourceObject):
     """Conditions or diagnosis codes (ICD10CM coding)"""
 
-    def _meta_data(self):
-        return {
-          "s_start_condition_datetime": "Condition start date time",
-          "s_end_condition_datetime": "Condition end date time",
-          "s_condition_code": "Code for condition/diagnosis",
-          "s_condition_code_type": "Condition code type (Human readable)",
-          "s_condition_code_type_oid": "Condition code type by OID (used by OHDSI mapper) ICD10: 2.16.840.1.113883.6.90",
-          "m_condition_type": "Source of concept (usually EHR, Claim)",
-          "m_condition_type_code": "See: https://athena.ohdsi.org/search-terms/terms?domain=Type+Concept&standardConcept=Standard&page=1&pageSize=15&query=",
-          "m_condition_type_code_type": "",
-          "m_condition_type_code_type_oid": "Use 'ohdsi.type_concept",
-          "s_condition_status": "Type of condition code (admit, discharge)",
-          "s_condition_status_code": "Local source code",
-          "s_condition_status_code_type": "Local source code type",
-          "s_condition_status_code_type_oid": "",
-          "m_condition_status": "",
-          "m_condition_status_code": "",
-          "m_condition_status_code_type": "See: https://athena.ohdsi.org/search-terms/terms?domain=Condition+Status&standardConcept=Standard&page=1&pageSize=15&query=",
-          "m_condition_status_code_type_oid": "Use 'ohdsi.type_concept'",
-          "s_present_on_admission_indicator": "Indicates whether diagnosis is POA (not mapped to OHDSI table)"
-        }
-
     def _fields(self):
         return ["s_person_id",
                 "s_encounter_id",
@@ -299,6 +314,8 @@ class SourceConditionObject(PreparedSourceObject):
                 "s_condition_code",
                 "s_condition_code_type",
                 "s_condition_code_type_oid",
+                "s_condition_code_domain",
+                "s_condition_code_class",
                 "m_condition_type",
                 "m_condition_type_code",
                 "m_condition_type_code_type",
@@ -314,14 +331,36 @@ class SourceConditionObject(PreparedSourceObject):
                 "s_present_on_admission_indicator",
                 "s_sequence_id",
                 "k_provider",
-                "i_exclude",
                 "s_id",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
 
     def _meta_data(self):
-        return {}
+        return {
+            "s_start_condition_datetime": "Condition start date time",
+            "s_end_condition_datetime": "Condition end date time",
+            "s_condition_code": "Code for condition/diagnosis",
+            "s_condition_code_type": "Condition code type (Human-readable)",
+            "s_condition_code_type_oid": "Condition code type by OID (used by OHDSI mapper) ICD10: 2.16.840.1.113883.6.90",
+            "s_condition_code_class": "Condition code class to map to in the concept table",
+            "s_condition_code_domain": "Default domain to map row to in case of no mappings, e.g., 'Condition', 'Observation",
+            "m_condition_type": "Source of concept (usually EHR, Claim)",
+            "m_condition_type_code": "See: https://athena.ohdsi.org/search-terms/terms?domain=Type+Concept&standardConcept=Standard&page=1&pageSize=15&query=",
+            "m_condition_type_code_type": "",
+            "m_condition_type_code_type_oid": "Use 'ohdsi.type_concept",
+            "s_condition_status": "Type of condition code (admit, discharge)",
+            "s_condition_status_code": "Local source code",
+            "s_condition_status_code_type": "Local source code type",
+            "s_condition_status_code_type_oid": "",
+            "m_condition_status": "",
+            "m_condition_status_code": "",
+            "m_condition_status_code_type": "See: https://athena.ohdsi.org/search-terms/terms?domain=Condition+Status&standardConcept=Standard&page=1&pageSize=15&query=",
+            "m_condition_status_code_type_oid": "Use 'ohdsi.type_concept'",
+            "s_present_on_admission_indicator": "Indicates whether diagnosis is POA (not mapped to OHDSI table)"
+        }
 
 
 class SourceProcedureObject(PreparedSourceObject):
@@ -346,13 +385,14 @@ class SourceProcedureObject(PreparedSourceObject):
                 "s_modifier_code_type_oid",
                 "s_quantity",
                 "k_provider",
-                "i_exclude",
                 "s_id",
                 "s_place_of_service_code",
                 "s_place_of_service_code_type",
                 "s_place_of_service_code_type_oid",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
 
     def _meta_data(self):
@@ -380,9 +420,11 @@ class SourceDeviceObject(PreparedSourceObject):
             "m_device_type_code",
             "m_device_type_code_type",
             "m_device_type_code_type_oid",
-            "i_exclude",
+            "k_provider",
             "s_source_system",
-            "m_source_system"
+            "m_source_system",
+            "i_exclude",
+            "i_exclude_reason"
         ]
 
     def _meta_data(self):
@@ -424,6 +466,8 @@ class SourceResultObject(PreparedSourceObject):
                 "m_result_unit_code_type_oid",
                 "s_result_numeric_lower",
                 "s_result_numeric_upper",
+                "m_result_numeric_lower",
+                "m_result_numeric_upper",
                 "s_operator",
                 "m_operator",
                 "m_operator_code",
@@ -434,14 +478,19 @@ class SourceResultObject(PreparedSourceObject):
                 "m_source_code",
                 "m_source_code_type",
                 "m_source_code_type_oid",
-                "i_exclude",
+                "k_provider",
                 "s_id",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
 
     def _meta_data(self):
-        return {}
+        return {"s_result_numeric_lower": "The source numeric lower limit for the normal range",
+                "s_result_numeric_upper": "The source numeric upper limit for the normal range",
+                "m_result_numeric_lower": "Lower bound of the result range for the normal range",
+                "m_result_numeric_upper": "Upper bound of the result range for the normal range"}
 
 
 class SourceMedicationObject(PreparedSourceObject):
@@ -492,11 +541,14 @@ class SourceMedicationObject(PreparedSourceObject):
                 "m_drug_type_code",
                 "m_drug_type_code_type",
                 "m_drug_type_code_type_oid",
+                "s_patient_instructions",
+                "s_detail_line",
                 "k_provider",
-                "i_exclude",
                 "s_id",
                 "s_source_system",
-                "m_source_system"
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                 ]
 
     def _meta_data(self):
@@ -505,7 +557,12 @@ class SourceMedicationObject(PreparedSourceObject):
 
 class SourceCareSiteObject(PreparedSourceObject):
     def _fields(self):
-        return ["k_care_site", "s_care_site_name"]
+        return ["k_care_site", "s_care_site_name", "k_location",
+                "s_source_system",
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
+                ]
 
     def _meta_data(self):
         return {}
@@ -513,10 +570,40 @@ class SourceCareSiteObject(PreparedSourceObject):
 
 class SourceProviderObject(PreparedSourceObject):
     def _fields(self):
-        return ["k_provider", "s_provider_name", "s_npi", "s_source_system", "m_source_system", "i_exclude"]
+        return ["k_provider", "s_provider_name", "s_npi","s_dea_number",
+                "s_specialty", "s_specialty_code", "s_specialty_code_type", "s_specialty_code_type_oid",
+                "m_specialty", "m_specialty_code", "m_specialty_code_type", "m_specialty_code_type_oid",
+                "s_birth_datetime",
+                "s_gender", "s_gender_code", "s_gender_code_type", "s_gender_code_type_oid",
+                "m_gender", "m_gender_code", "m_gender_code_type", "m_gender_code_type_oid",
+                "k_care_site",
+                "s_source_system", "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
+                ]
 
     def _meta_data(self):
+        return {"s_npi": "National Provider Identifier",
+                "s_dea_number": "Drug Enforcement Administration Number for identifier prescribers"}
+
+
+class SourceProviderMapObject(PreparedSourceObject):
+    def _fields(self):
+        return ["k_provider", "s_map_name", "s_source_system", "s_sequence_id", "s_alternative_id",
+                "s_source_system", "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"]
+    def _meta_data(self):
         return {}
+
+
+class SourceProviderSpecialtyObject(PreparedSourceObject):
+    def _fields(self):
+        return ["k_provider", "s_sequence_id", "s_specialty", "s_specialty_code",
+                "s_specialty_code_type", "s_specialty_code_type_oid",
+                "s_source_system", "m_source_system", "i_exclude",
+                "i_exclude_reason"
+                ]
 
 
 class SourceLocationObject(PreparedSourceObject):
@@ -537,7 +624,12 @@ class SourceLocationObject(PreparedSourceObject):
                 "s_country",
                 "s_location_name",
                 "s_latitude",
-                "s_longitude"
+                "s_longitude",
+                "s_geocoding_type",
+                "s_source_system",
+                "m_source_system",
+                "i_exclude",
+                "i_exclude_reason"
                ]
 
     def _meta_data(self):
@@ -571,7 +663,8 @@ class SourcePayerObject(PreparedSourceObject):
             "s_contributor",
             "s_source_system",
             "m_source_system",
-            "i_exclude"
+            "i_exclude",
+            "i_exclude_reason"
         ]
 
     def _meta_data(self):
@@ -589,7 +682,9 @@ class SourceNoteObject(PreparedSourceObject):
                 "m_note_class", "m_note_class_code", "m_note_class_code_type", "m_note_class_code_type_oid",
                 "k_provider", "s_note_type", "s_note_type_code", "s_note_type_code_type","s_note_type_code_type_oid",
                 "s_language", "s_language_code", "s_language_code_type", "s_language_code_type_oid",
-                "s_encoding", "s_encoding_code", "s_encoding_code_type", "s_encoding_code_type_oid", "i_exclude"]
+                "s_encoding", "s_encoding_code", "s_encoding_code_type", "s_encoding_code_type_oid",
+                "s_source_system", "m_source_system",
+                "i_exclude", "i_exclude_reason"]
 
     def _meta_data(self):
         return {
@@ -645,3 +740,23 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "s_snippet": "The snippet of the note",
                 "s_term_temporal": "the extracted fact is present or just in the past"
                 }
+
+class SourceRelationshipObject(PreparedSourceObject):
+    """Support for populating the fact_relationship table in OHDSI"""
+    def _fields(self):
+        return ["s_id", "s_relationship",  "s_relationship_code", "s_relationship_code_type", "s_relationship_code_type_oid",
+                "s_target_from_table_name", "s_target_from_table_field", "s_target_from_value",
+                "s_target_to_table_name", "s_target_to_table_field", "s_target_to_value",
+                "s_source_system", "m_source_system", "i_exclude", "i_exclude_reason"
+                ]
+
+    def _meta_data(self):
+        return {
+            "s_relationship": "The relationship type",
+            "s_relationship_code": "The code of the relationship",
+            "s_relationship_code_type": "The code type of the relationship",
+            "s_relationship_code_type_oid": "The code type OID",
+            "s_target_from_table_name": "The source table name to target",
+            "s_target_from_table_field": "The table field of the source table name to target",
+            "s_target_from_value": "The field value in the source table to target"
+        }

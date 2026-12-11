@@ -2,30 +2,31 @@
 
 
 --Truncate tables
-truncate table [dbo].[payer_plan_period];
-truncate table [dbo].[device_exposure];
-truncate table [dbo].[drug_exposure];
-truncate table [dbo].[observation];
-truncate table [dbo].[measurement];
-truncate table [dbo].[procedure_occurrence];
-truncate table [dbo].[condition_occurrence];
-truncate table [dbo].[visit_detail];
-truncate table [dbo].[visit_occurrence];
-truncate table [dbo].[observation_period];
-truncate table [dbo].[death];
-truncate table [dbo].[person];
-truncate table [dbo].[provider];
-truncate table [dbo].[care_site];
-truncate table [dbo].[location];
-truncate table [dbo].[cdm_source];
-truncate table [dbo].[drug_strength];
-truncate table [dbo].[concept_relationship];
-truncate table [dbo].[relationship];
-truncate table [dbo].[concept_ancestor];
-truncate table [dbo].[vocabulary];
-truncate table [dbo].[concept];
-truncate table [dbo].[concept_class];
-truncate table [dbo].[domain];
+truncate table [dbo].[fact_relationship] cascade;
+truncate table [dbo].[payer_plan_period] cascade;
+truncate table [dbo].[device_exposure] cascade;
+truncate table [dbo].[drug_exposure] cascade;
+truncate table [dbo].[observation] cascade;
+truncate table [dbo].[measurement] cascade;
+truncate table [dbo].[procedure_occurrence] cascade;
+truncate table [dbo].[condition_occurrence] cascade;
+truncate table [dbo].[visit_detail] cascade;
+truncate table [dbo].[visit_occurrence] cascade;
+truncate table [dbo].[observation_period] cascade;
+truncate table [dbo].[death] cascade;
+truncate table [dbo].[person] cascade;
+truncate table [dbo].[provider] cascade;
+truncate table [dbo].[care_site] cascade;
+truncate table [dbo].[location] cascade;
+truncate table [dbo].[cdm_source] cascade;
+truncate table [dbo].[drug_strength] cascade;
+truncate table [dbo].[concept_relationship] cascade;
+truncate table [dbo].[relationship] cascade;
+truncate table [dbo].[concept_ancestor] cascade;
+truncate table [dbo].[vocabulary] cascade;
+truncate table [dbo].[concept] cascade;
+truncate table [dbo].[concept_class] cascade;
+truncate table [dbo].[domain] cascade;
 
 --Alter table domain
 
@@ -153,6 +154,7 @@ select [observation_period_id],[person_id],[observation_period_start_date],[obse
 alter table [dbo].[visit_occurrence] alter column [visit_occurrence_id] BIGINT;
 alter table [dbo].[visit_occurrence] alter column [person_id] BIGINT;
 alter table [dbo].[visit_occurrence] alter column [provider_id] BIGINT;
+alter table [dbo].[visit_occurrence] alter column [visit_source_value] VARCHAR(512);
 alter table [dbo].[visit_occurrence] alter column [admitted_from_source_value] VARCHAR(512);
 alter table [dbo].[visit_occurrence] alter column [discharged_to_source_value] VARCHAR(512);
 
@@ -180,6 +182,7 @@ alter table [dbo].[condition_occurrence] alter column [person_id] BIGINT;
 alter table [dbo].[condition_occurrence] alter column [provider_id] BIGINT;
 alter table [dbo].[condition_occurrence] alter column [visit_occurrence_id] BIGINT;
 alter table [dbo].[condition_occurrence] alter column [visit_detail_id] BIGINT;
+alter table [dbo].[condition_occurrence] alter column [stop_reason] VARCHAR(512);
 alter table [dbo].[condition_occurrence] alter column [condition_status_source_value] VARCHAR(512);
 
 insert into [dbo].[condition_occurrence] (condition_occurrence_id,person_id,condition_concept_id,condition_start_date,condition_start_datetime,condition_end_date,condition_end_datetime,condition_type_concept_id,condition_status_concept_id,stop_reason,provider_id,visit_occurrence_id,visit_detail_id,condition_source_value,condition_source_concept_id,condition_status_source_value)
@@ -231,6 +234,7 @@ alter table [dbo].[drug_exposure] alter column [person_id] BIGINT;
 alter table [dbo].[drug_exposure] alter column [provider_id] BIGINT;
 alter table [dbo].[drug_exposure] alter column [visit_occurrence_id] BIGINT;
 alter table [dbo].[drug_exposure] alter column [visit_detail_id] BIGINT;
+alter table [dbo].[drug_exposure] alter column [stop_reason] VARCHAR(512);
 alter table [dbo].[drug_exposure] alter column [drug_source_value] VARCHAR(512);
 
 insert into [dbo].[drug_exposure] (drug_exposure_id,person_id,drug_concept_id,drug_exposure_start_date,drug_exposure_start_datetime,drug_exposure_end_date,drug_exposure_end_datetime,verbatim_end_date,drug_type_concept_id,stop_reason,refills,quantity,days_supply,sig,route_concept_id,lot_number,provider_id,visit_occurrence_id,visit_detail_id,drug_source_value,drug_source_concept_id,route_source_value,dose_unit_source_value)
@@ -259,4 +263,13 @@ alter table [dbo].[payer_plan_period] alter column [payer_source_value] VARCHAR(
 insert into [dbo].[payer_plan_period] (payer_plan_period_id,person_id,payer_plan_period_start_date,payer_plan_period_end_date,payer_concept_id,payer_source_value,payer_source_concept_id,plan_concept_id,plan_source_value,plan_source_concept_id,sponsor_concept_id,sponsor_source_value,sponsor_source_concept_id,family_source_value,stop_reason_concept_id,stop_reason_source_value,stop_reason_source_concept_id)
 select [payer_plan_period_id],[person_id],[payer_plan_period_start_date],[payer_plan_period_end_date],[payer_concept_id],left([payer_source_value],512),[payer_source_concept_id],[plan_concept_id],[plan_source_value],[plan_source_concept_id],[sponsor_concept_id],[sponsor_source_value],[sponsor_source_concept_id],[family_source_value],[stop_reason_concept_id],[stop_reason_source_value],[stop_reason_source_concept_id] 
     from [dbo].[transferpayer_plan_period];
+
+
+--Alter table fact_relationship
+alter table [dbo].[fact_relationship] alter column [fact_id_1] BIGINT;
+alter table [dbo].[fact_relationship] alter column [fact_id_2] BIGINT;
+
+insert into [dbo].[fact_relationship] (domain_concept_id_1,fact_id_1,domain_concept_id_2,fact_id_2,relationship_concept_id)
+select [domain_concept_id_1],[fact_id_1],[domain_concept_id_2],[fact_id_2],[relationship_concept_id] 
+    from [dbo].[transferfact_relationship];
 

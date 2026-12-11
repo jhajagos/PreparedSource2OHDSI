@@ -5,10 +5,11 @@ RUN apt install default-jdk -y
 
 # Setup Python Environment for running PySpark
 RUN apt install wget -y
-RUN wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-RUN chmod u+x Miniconda3-latest-Linux-x86_64.sh
+# Pick the installer matching the build architecture (x86_64 or aarch64)
+RUN wget -O Miniconda3-latest-Linux.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-$(uname -m).sh
+RUN chmod u+x Miniconda3-latest-Linux.sh
 
-RUN ./Miniconda3-latest-Linux-x86_64.sh -b
+RUN ./Miniconda3-latest-Linux.sh -b
 
 ENV conda /root/miniconda3/bin/conda
 ENV bashrc /root/.bashrc
@@ -36,7 +37,7 @@ RUN cd ~/github/ && git clone  https://github.com/jhajagos/PreparedSource2OHDSI.
 RUN $conda init && . $bashrc && conda activate PySpark && pip install build
 RUN $conda init && . $bashrc && conda activate PySpark && cd ~/github/PreparedSource2OHDSI/ && python -m build --wheel
 RUN $conda init && . $bashrc && conda activate PySpark && cd ~/github/PreparedSource2OHDSI/dist/ \
-    && pip install preparedsource2ohdsi-0.1.7-py3-none-any.whl # Change for new version
+    && pip install preparedsource2ohdsi-0.1.13-py3-none-any.whl # Change for new version
 
 RUN $conda init && . $bashrc && conda activate PySpark && conda install ipython
 
@@ -56,9 +57,11 @@ RUN cd /root/scripts/ && ln -s /root/github/PreparedSource2OHDSI/map/ohdsi/utili
 RUN cd /root/scripts/ && ln -s /root/github/PreparedSource2OHDSI/map/ohdsi/utilities/jdbc_sql_loader.py ./
 RUN cd /root/scripts/ && ln -s /root/github/PreparedSource2OHDSI/map/ohdsi/utilities/db_configure.py ./
 
-
 COPY generate_synthetic_covid19.sh /root/scripts/
 RUN chmod u+x /root/scripts/generate_synthetic_covid19.sh
+
+COPY generate_synthea_data.sh /root/scripts/
+RUN chmod u+x /root/scripts/generate_synthea_data.sh
 
 COPY map_synthea_csv_to_prepared_source.sh /root/scripts/
 RUN chmod u+x /root/scripts/map_synthea_csv_to_prepared_source.sh
@@ -89,9 +92,6 @@ COPY fully_load_ohdsi_parquet_files_into_rdbms.sh /root/scripts/
 RUN chmod u+x /root/scripts/fully_load_ohdsi_parquet_files_into_rdbms.sh
 
 COPY fully_load_ohdsi_parquet_files_excluding_concepts_into_rdbms.sh /root/scripts/
-RUN chmod u+x /root/scripts/fully_load_ohdsi_parquet_files_excluding_concepts_into_rdbms.sh
-
-COPY generate_synthea_module_data.sh /root/scripts/
 RUN chmod u+x /root/scripts/fully_load_ohdsi_parquet_files_excluding_concepts_into_rdbms.sh
 
 RUN mkdir /root/scripts/mssql/
@@ -130,4 +130,12 @@ RUN chmod u+x /root/scripts/switch_rdbms_to_load_to.sh
 
 COPY .setup_environment /root/scripts
 RUN chmod u+x /root/scripts/.setup_environment
+
+RUN mkdir /root/sql/
+RUN mkdir /root/sql/psql/
+
+COPY ./psql/create_schema_stub.sql /root/sql/psql/
+COPY ./psql/drop_schema_stub.sql /root/sql/psql/
+
+RUN mkdir /data/ohdsi/stats
 

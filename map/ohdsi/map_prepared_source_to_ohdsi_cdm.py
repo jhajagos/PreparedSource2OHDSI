@@ -10,49 +10,38 @@ import os
 import pprint
 import time
 import preparedsource2ohdsi.mapping_utilities as mapping_utilities
+from pyspark.sql.types import DoubleType
 
 logging.basicConfig(level=logging.INFO)
 
-
-# TODO: Stable patient_id(s) and visit_occurrence_id(s)
-
 # TODO: Handle DX codes that map to measurement domain but have abnormal results:
-
 # For example, ICD10 CONCEPT_ID 45548980 ‘Abnormal level of unspecified serum enzyme’ indicates a Measurement and the result (abnormal).
 # In those situations, the CONCEPT_RELATIONSHIP table in addition to the ‘Maps to’ record contains a second record with
 # the relationship_id set to ‘Maps to value’. In this example, the ‘Maps to’ relationship directs to 4046263 ‘Enzyme measurement’
 # as well as a ‘Maps to value’ record to 4135493 ‘Abnormal’.
 
-# TODO: Add provider links to other tables than visit_occurrence
+# TODO: Datetime casting
 
-# TODO: Allow prepared source tables to be processed and defined
-
-CHECK_POINTING = 'LOCAL' #  BY default checkpointing is 'LOCAL' other option are ('REMOTE', 'NONE') this can be overwritten in the configuration file
-
-
-def main(config, compute_data_checks=False, evaluate_samples=True, export_json_file_name=None, ohdsi_version=None,
-         write_cdm_source=True):
+#CHECK_POINTING = 'LOCAL' #  BY default checkpointing is 'LOCAL' other option are ('REMOTE', 'NONE') this can be overwritten in the configuration file
+def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_source=True):
 
     output_path = config["ohdsi_output_location"]
 
-    logging.info(f"Check pointing mode: {CHECK_POINTING}")
+    #logging.info(f"Check pointing mode: {CHECK_POINTING}")
+
+    if ohdsi_version == "5.3.1":
+        raise RuntimeError("5.3.1 is not supported. Please use 5.4.1 instead.")
+
 
     starting_time = time.time()
 
-    if CHECK_POINTING == "REMOTE":
-        check_point_path = output_path + "checkpoint/"
-
-        logging.info(f"Check pointing directory: {check_point_path}")
-        spark.sparkContext.setCheckpointDir(check_point_path)
-
-    if "local_csv_output_path" in config: # For sample output
-        local_path = config["local_csv_output_path"]
+    shi_salt = ""
+    stable_hash_s_person_id = False
+    stable_hash_s_encounter_id = False
 
     if "stable_hash_identifiers" in config: # Generate stable identifiers
-        config["stable_hash_identifiers"]
 
         shi_config = config["stable_hash_identifiers"]
-
         shi_salt = shi_config["salt"]
 
         if "s_id_fields" in shi_config:
@@ -60,19 +49,14 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
             if "s_person_id" in s_id_fields:
                 stable_hash_s_person_id = True
-            else:
-                stable_hash__s_person_id = False
 
             if "s_encounter_id" in s_id_fields:
                 stable_hash_s_encounter_id = True
-            else:
-                stable_hash_s_encounter_id = False
 
-    else:
-        stable_hash_identifiers = False
+    logging.info(f"Generating stable person_id: {stable_hash_s_person_id}")
+    logging.info(f"Generating stable visit_occurrence_id: {stable_hash_s_encounter_id}")
 
-
-    # Get Concept Tables Needed for mapping
+    # Get Concept Tables Needed for Mapping
     concept_map_load_start_time = time.time()
     concept_map_sdf_dict = mapping_utilities.load_parquet_from_table_names(spark, ["concept", "concept_map", "vocabulary"], config["export_concept_mapping_table_path"], cache=True)
     concept_map_load_end_time = time.time()
@@ -125,8 +109,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_person_sdf = filter_out_i_excluded(source_person_sdf)
 
     # Define variables for concept tables
-    concept_sdf = concept_map_sdf_dict["concept"]
-    concept_map_sdf = concept_map_sdf_dict["concept_map"]  # Generated with 'build_concept_tables_for_mapping.py'
+    concept_sdf = concept_map_sdf_dict["concept"].cache()
+    concept_map_sdf = concept_map_sdf_dict["concept_map"].cache()  # Generated with 'build_concept_tables_for_mapping.py'
 
     # Get mappings from OID to OHDSI Vocabulary IDs
     oid_to_vocab_id_path = os.path.join(os.path.dirname(__file__), "./mappings/oid_to_vocabulary_id.json")
@@ -136,20 +120,16 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     # Build Location table
     location_build_start_time = time.time()
     logging.info("Building location table")
+
+    # Location table
     source_location_sdf = prepared_source_sdf_dict["source_location"]
 
-    if ohdsi_version == "5.3.1":
-        location_field_map = {
-            "g_id": "location_id",
-            "s_address_1": "address_1",
-            "s_address_2": "address_2",
-            "s_city": "city",
-            "s_state": "state",
-            "s_zip": "zip",
-            "s_county": "county",
-            "k_location": "location_source_value"
-        }
-    elif ohdsi_version == "5.4.1":
+    source_location_sdf = source_location_sdf.withColumn("g_source_table_name", F.lit("source_location"))
+    source_location_sdf = source_location_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_location_sdf = add_g_source_system(source_location_sdf)
+
+    if ohdsi_version == "5.4.1":
         location_field_map = {
             "g_id": "location_id",
             "s_address_1": "address_1",
@@ -161,8 +141,12 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "s_country": "country_source_value",
             "s_latitude": "latitude",
             "s_longitude": "longitude",
-            "k_location": "location_source_value"
+            "k_location": "location_source_value",
+            "s_g_id": "s_g_id",
+            "g_source_table_name": "g_source_table_name",
+            "g_source_system": "g_source_system"
         }
+
 
     ohdsi_location_sdf = mapping_utilities.map_table_column_names(source_location_sdf, location_field_map)
     ohdsi_location_sdf = mapping_utilities.column_names_to_align_to(ohdsi_location_sdf,
@@ -172,24 +156,86 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                                           "location",
                                                                                           output_path)
 
+
     ohdsi_sdf_dict["location"] = ohdsi_location_sdf, location_path
     location_build_end_time = time.time()
     logging.info(f"Finished building location table (total elapsed time: {location_build_end_time - location_build_start_time} seconds)")
-    if evaluate_samples:
-        generate_local_samples(ohdsi_location_sdf, local_path, "location")
+
+    # Generate care_site
+    logging.info(f"Building care_site table")
+    care_site_build_start_time = time.time()
+    source_care_site_sdf = prepared_source_sdf_dict["source_care_site"]
+
+    source_care_site_sdf = source_care_site_sdf.withColumn("g_source_table_name", F.lit("source_care_site"))
+
+    source_care_site_sdf = source_care_site_sdf.alias("cs").join(ohdsi_location_sdf.alias("l"),
+                                                          F.col("cs.k_location") == F.col(
+                                                              "l.location_source_value"), how="left_outer"). \
+        select("cs.*", F.col("l.location_id").alias("g_location_id"))
+
+    source_care_site_sdf = source_care_site_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_care_site_sdf = add_g_source_system(source_care_site_sdf)
+
+    care_site_field_map = {"g_id": "care_site_id",
+                           "s_care_site_name": "care_site_name",
+                           "k_care_site": "care_site_source_value",
+                           "g_source_table_name": "g_source_table_name",
+                           "g_location_id": "location_id",
+                           "s_g_id": "s_g_id",
+                           "g_source_system": "g_source_system"
+    }
+
+    ohdsi_care_site_sdf = mapping_utilities.map_table_column_names(source_care_site_sdf, care_site_field_map)
+    ohdsi_care_site_sdf = mapping_utilities.column_names_to_align_to(ohdsi_care_site_sdf, ohdsi.CareSiteObject())
+
+    ohdsi_care_site_sdf, care_site_path = mapping_utilities.write_parquet_file_and_reload(spark, ohdsi_care_site_sdf, "care_site",
+                                                        output_path)
+
+    care_site_build_end_time = time.time()
+    logging.info(f"Finished building care_site table (Total elapsed time: {format_log_time(care_site_build_start_time, care_site_build_end_time)})")
+
+    ohdsi_sdf_dict["care_site"] = ohdsi_care_site_sdf, care_site_path
 
     # Build provider
-    # TODO: Build out more provider fields, e.g., specialty, care_site
     logging.info("Building provider table")
     provider_build_start_time = time.time()
 
     source_provider_sdf = prepared_source_sdf_dict["source_provider"]
+    source_provider_sdf = source_provider_sdf.withColumn("g_source_table_name", F.lit("source_provider"))
+
+    source_provider_sdf = source_provider_sdf.alias("sp").join(ohdsi_care_site_sdf.alias("c"),
+                                                                F.col("sp.k_care_site") == F.col(
+                                                                    "c.care_site_source_value"), how="left_outer"). \
+        select("sp.*", F.col("c.care_site_id").alias("g_care_site_id"))
+
+    source_provider_sdf = gender_code_mapper(source_provider_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
+
+    source_provider_sdf = specialty_source_code_mapper(source_provider_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
+
+    source_provider_sdf = source_provider_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_provider_sdf = source_provider_sdf.withColumn("g_birth_year",
+                                                     F.expr("extract(year from cast(s_birth_datetime as date))"))
+
+    source_provider_sdf = add_g_source_system(source_provider_sdf)
 
     provider_field_map = {
         "g_id": "provider_id",
         "s_provider_name": "provider_name",
         "k_provider": "provider_source_value",
-        "s_npi": "npi"
+        "s_npi": "npi",
+        "s_dea_number": "dea",
+        "g_care_site_id": "care_site_id",
+        "g_specialty_concept_id": "specialty_concept_id",
+        "g_specialty_source_concept_id": "specialty_source_concept_id",
+        "s_gender": "gender_source_value",
+        "g_gender_concept_id": "gender_concept_id",
+        "g_gender_source_concept_id": "gender_source_concept_id",
+        "g_birth_year": "year_of_birth",
+        "s_g_id": "s_g_id",
+        "g_source_table_name": "g_source_table_name",
+        "g_source_system": "g_source_system"
     }
 
     ohdsi_provider_sdf = mapping_utilities.map_table_column_names(source_provider_sdf, provider_field_map)
@@ -213,13 +259,19 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         withColumn("g_birth_month", F.expr("extract(month from cast(s_birth_datetime as date))")). \
         withColumn("g_birth_day", F.expr("extract(day from cast(s_birth_datetime as date))"))
 
+    source_person_sdf = source_person_sdf.withColumn("g_source_table_name", F.lit("source_person"))
+    source_person_sdf = source_person_sdf.withColumn("s_g_id", F.col("g_id"))
+
     source_person_sdf = source_person_sdf.alias("p").join(ohdsi_location_sdf.alias("l"),
                                                                 F.col("p.k_location") == F.col(
                                                                 "l.location_source_value"), how="left_outer"). \
         select("p.*", F.col("l.location_id").alias("g_location_id"))
 
-    # Todo: and g_source_table_name
-    # Todo: pyspark.sql.functions.xxhash64 for hashing s_person_id
+
+    source_person_sdf = source_person_sdf.withColumn("g_s_person_id", F.xxhash64(F.concat(F.lit(shi_salt), F.col("s_person_id"))))
+
+    source_person_sdf = add_g_source_system(source_person_sdf)
+
     patient_field_map = {
         "g_id": "person_id",
         "s_person_id": "person_source_value",
@@ -237,8 +289,16 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_ethnicity_source_concept_id": "ethnicity_source_concept_id",
         "g_ethnicity_concept_id": "ethnicity_concept_id",
         "g_location_id": "location_id",
-        "s_id": "s_id"
+        "s_id": "s_id",
+        "g_source_table_name": "g_source_table_name",
+        "s_g_id": "s_g_id",
+        "g_source_system": "g_source_system"
     }
+
+    # TODO: Add check if g_s_person_id fails if there are duplicates
+    if stable_hash_s_person_id:
+        patient_field_map["g_s_person_id"] = "person_id"
+        patient_field_map.pop("g_id")
 
     ohdsi_person_sdf = mapping_utilities.map_table_column_names(source_person_sdf, patient_field_map)
     ohdsi_person_sdf = mapping_utilities.column_names_to_align_to(ohdsi_person_sdf, ohdsi.PersonObject())
@@ -250,10 +310,11 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     person_build_end_time = time.time()
     logging.info(f"Finished building person table (Total elapsed time: {format_log_time(person_build_start_time, person_build_end_time)})")
 
-    if evaluate_samples:
-        generate_local_samples(ohdsi_person_sdf, local_path,  "person")
+    # if evaluate_samples:
+    #     generate_local_samples(ohdsi_person_sdf, local_path, "person")
 
-    # Add death
+    #TODO: Check if person_table contains duplicates {Strategies: "remediate", "fail", "ignore"}
+    # Death table
     logging.info(f"Building death table")
     death_build_start_time = time.time()
     source_death_sdf = source_person_sdf.filter(F.col("s_death_datetime").isNotNull())
@@ -261,12 +322,28 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_death_sdf = death_source_code_mapper(source_death_sdf, concept_sdf, oid_to_vocab_sdf)
     source_death_sdf = source_death_sdf.withColumn("g_death_date", F.to_date(F.col("s_death_datetime")))
 
+    source_death_sdf = source_death_sdf.withColumn("g_source_table_name", F.lit("source_person"))
+    source_death_sdf = source_death_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_death_sdf = source_death_sdf.withColumn("g_s_person_id",
+                                                     F.xxhash64(F.concat(F.lit(shi_salt), F.col("s_person_id"))))
+
+    source_death_sdf = source_death_sdf.withColumn("g_death_source_system", F.coalesce("m_death_source", "s_death_source"))
+
     death_field_map = {
         "g_id": "person_id",
         "s_death_datetime": "death_datetime",
         "g_death_date": "death_date",
-        "g_death_type_concept_id": "death_type_concept_id"
+        "g_death_type_concept_id": "death_type_concept_id",
+        "s_id": "s_id",
+        "g_source_table_name": "g_source_table_name",
+        "s_g_id": "s_g_id",
+        "g_death_source_system": "g_source_system"
     }
+
+    if stable_hash_s_person_id:
+        death_field_map["g_s_person_id"] = "person_id"
+        death_field_map.pop("g_id")
 
     source_death_sdf = mapping_utilities.map_table_column_names(source_death_sdf, death_field_map)
     ohdsi_death_sdf = mapping_utilities.column_names_to_align_to(source_death_sdf, ohdsi.DeathObject())
@@ -278,30 +355,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     logging.info(f"Finished building death table (Total elapsed time: {format_log_time(death_build_start_time, death_build_end_time)})")
 
     ohdsi_sdf_dict["death"] = ohdsi_death_sdf, death_path
-    if evaluate_samples:
-        generate_local_samples(ohdsi_death_sdf,  local_path, "death")
-
-    # Generate care_site
-    logging.info(f"Building care_site table")
-    care_site_build_start_time = time.time()
-    source_care_site_sdf = prepared_source_sdf_dict["source_care_site"]
-
-    care_site_field_map = {"g_id": "care_site_id",
-    "s_care_site_name": "care_site_name",
-    "k_care_site": "care_site_source_value"}
-
-    ohdsi_care_site_sdf = mapping_utilities.map_table_column_names(source_care_site_sdf, care_site_field_map)
-    ohdsi_care_site_sdf = mapping_utilities.column_names_to_align_to(ohdsi_care_site_sdf, ohdsi.CareSiteObject())
-
-    ohdsi_care_site_sdf, care_site_path = mapping_utilities.write_parquet_file_and_reload(spark, ohdsi_care_site_sdf, "care_site",
-                                                        output_path)
-
-    care_site_build_end_time = time.time()
-    logging.info(f"Finished building care_site table (Total elapsed time: {format_log_time(care_site_build_start_time, care_site_build_end_time)})")
-
-    ohdsi_sdf_dict["care_site"] = ohdsi_care_site_sdf, care_site_path
-    if evaluate_samples:
-        generate_local_samples(ohdsi_care_site_sdf, local_path, "care_site")
 
     # Generate visit_occurrence
     logging.info(f"Building visit_occurrence")
@@ -321,7 +374,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_encounter_sdf = admit_source_code_mapper(source_encounter_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
 
     # Discharge To
-    source_encounter_sdf = discharge_to_code_code_mapper(source_encounter_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
+    source_encounter_sdf = discharge_to_code_mapper(source_encounter_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
 
     source_encounter_sdf = source_encounter_sdf.withColumn("g_visit_start_date",
                                                            F.to_date(F.col("s_visit_start_datetime")))
@@ -342,31 +395,16 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                               "p.provider_source_value"), how="left_outer"). \
         select("e.*", F.col("p.provider_id").alias("g_provider_id"))
 
-    # Todo: and g_source_table_name
+    source_encounter_sdf = source_encounter_sdf.withColumn("g_source_table_name", F.lit("source_encounter"))
+    source_encounter_sdf = source_encounter_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_encounter_sdf = source_encounter_sdf.withColumn("g_s_encounter_id",
+                                                     F.xxhash64(F.concat(F.lit(shi_salt), F.col("s_encounter_id"))))
+
+    source_encounter_sdf = add_g_source_system(source_encounter_sdf)
+
     # Map fields for visit_occurrence_id
-    if ohdsi_version == "5.3.1":
-        visit_field_map = {
-            "g_id": "visit_occurrence_id",
-            "g_person_id": "person_id",
-            "g_visit_concept_id": "visit_concept_id",
-            "g_visit_source_concept_id": "visit_source_concept_id",
-            "g_visit_type_concept_id": "visit_type_concept_id",
-            "s_visit_start_datetime": "visit_start_datetime",
-            "g_visit_start_date": "visit_start_date",
-            "s_visit_end_datetime": "visit_end_datetime",
-            "g_visit_end_date": "visit_end_date",
-            "s_visit_type": "visit_source_value",
-            "s_encounter_id": "s_encounter_id",
-            "s_discharge_to": "discharge_to_source_value",
-            "s_admitting_source": "admitting_source_value",
-            "g_admitting_source_concept_id":  "admitting_source_concept_id",
-            "g_discharge_to_concept_id": "discharge_to_concept_id",
-            "s_person_id": "s_person_id",
-            "g_care_site_id": "care_site_id",
-            "g_provider_id": "provider_id",
-            "s_id": "s_id"
-        }
-    elif ohdsi_version == "5.4.1":
+    if ohdsi_version == "5.4.1":
         visit_field_map = {
             "g_id": "visit_occurrence_id",
             "g_person_id": "person_id",
@@ -386,10 +424,19 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "s_person_id": "s_person_id",
             "g_care_site_id": "care_site_id",
             "g_provider_id": "provider_id",
-            "s_id": "s_id"
+            "s_id": "s_id",
+            "g_source_table_name": "g_source_table_name",
+            "s_g_id": "s_g_id",
+            "g_source_system": "g_source_system"
         }
 
+    if stable_hash_s_encounter_id:
+        visit_field_map["g_s_encounter_id"] = "visit_occurrence_id"
+        visit_field_map.pop("g_id")
+
     ohdsi_visit_sdf = mapping_utilities.map_table_column_names(source_encounter_sdf, visit_field_map)
+
+    # TODO: Check if visit table contains duplicates
 
     # Build a support table for linking
     visit_source_link_sdf = ohdsi_visit_sdf.select("visit_occurrence_id", "s_encounter_id", "person_id", "s_person_id")
@@ -406,8 +453,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     ohdsi_sdf_dict["visit_occurrence"] = ohdsi_visit_sdf, visit_path
 
-    if evaluate_samples:
-        generate_local_samples(ohdsi_visit_sdf, local_path, "visit_occurrence")
+    # if evaluate_samples:
+    #     generate_local_samples(ohdsi_visit_sdf, local_path, "visit_occurrence")
 
     # Observation period
     logging.info("Building observation_period")
@@ -420,12 +467,17 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                              F.to_date(F.col("s_start_observation_datetime"))).\
         withColumn("g_observation_period_end_date", F.to_date(F.col("s_end_observation_datetime")))
 
+    source_observation_period_sdf = source_observation_period_sdf.withColumn("g_source_table_name", F.lit("source_observation_period"))
+    source_observation_period_sdf = source_observation_period_sdf.withColumn("s_g_id", F.col("g_id"))
+
     observation_period_fields = {
         "g_id": "observation_period_id",
         "g_person_id": "person_id",
         "g_observation_period_start_date": "observation_period_start_date",
         "g_observation_period_end_date": "observation_period_end_date",
-        "g_period_type_concept_id": "period_type_concept_id"
+        "g_period_type_concept_id": "period_type_concept_id",
+        "g_source_table_name": "g_source_table_name",
+        "s_g_id": "s_g_id"
     }
 
     source_observation_period_sdf = mapping_utilities.map_table_column_names(source_observation_period_sdf, observation_period_fields)
@@ -438,18 +490,23 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     logging.info(f"Finished building observation_period (Total elapsed time: {format_log_time(observation_period_build_start_time, observation_period_build_end_time)})")
 
     ohdsi_sdf_dict["observation_period"] = ohdsi_observation_period_sdf, observation_path
-    if evaluate_samples:
-        generate_local_samples(ohdsi_observation_period_sdf, local_path, "observation_period")
+    # if evaluate_samples:
+    #     generate_local_samples(ohdsi_observation_period_sdf, local_path, "observation_period")
 
     # Payer Plan Period
     logging.info("Building payer_plan_period")
     payer_plan_period_build_start_time = time.time()
     source_payer_sdf = prepared_source_sdf_dict["source_payer"]
     source_payer_sdf = align_to_person_id(source_payer_sdf, ohdsi_person_sdf)
-    source_payer_sdf = payer_source_code_code_mapper(source_payer_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
+    source_payer_sdf = payer_source_code_mapper(source_payer_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
 
     source_payer_sdf = source_payer_sdf.withColumn("g_payer_start_date", F.to_date(F.col("s_payer_start_datetime")))
-    source_payer_sdf = source_payer_sdf.withColumn("g_payer_end_date", F.to_date(F.col("s_payer_end_datetime")))
+    source_payer_sdf = source_payer_sdf.withColumn("g_payer_end_date", F.to_date(F.coalesce(F.col("s_payer_end_datetime"), F.col("s_payer_start_datetime"))))
+
+    source_payer_sdf = source_payer_sdf.withColumn("g_source_table_name", F.lit("source_payer"))
+    source_payer_sdf = source_payer_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_payer_sdf = add_g_source_system(source_payer_sdf)
 
     payer_plan_build_map = {
         "g_id": "payer_plan_period_id",
@@ -458,7 +515,10 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_payer_end_date": "payer_plan_period_end_date",
         "s_payer": "payer_source_value",
         "g_payer_concept_id": "payer_concept_id",
-        "g_payer_source_concept_id": "payer_source_concept_id"
+        "g_payer_source_concept_id": "payer_source_concept_id",
+        "s_g_id": "s_g_id",
+        "g_source_table_name": "g_source_table_name",
+        "g_source_system": "g_source_system"
     }
 
     source_payer_sdf = mapping_utilities.map_table_column_names(source_payer_sdf, payer_plan_build_map)
@@ -478,7 +538,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_encounter_detail_sdf = prepared_source_sdf_dict["source_encounter_detail"]
     source_encounter_detail_sdf = filter_out_i_excluded(source_encounter_detail_sdf)
 
-    source_encounter_detail_sdf = align_to_visit(source_encounter_detail_sdf, ohdsi_person_sdf, visit_source_link_sdf)
+    source_encounter_detail_sdf = align_to_visit(source_encounter_detail_sdf, ohdsi_person_sdf, visit_source_link_sdf, visit_join_type="inner")
 
     source_encounter_detail_sdf = source_encounter_detail_sdf.withColumn("g_visit_detail_start_date",
                                                            F.to_date(F.col("s_start_datetime")))
@@ -495,11 +555,16 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                     "c.care_site_source_value"), how="left_outer"). \
         select("e.*", F.col("c.care_site_id").alias("g_care_site_id"))
 
-    # Map whether it is an inpatient or outpatient visit detail
+    # Map whether it is an inpatient or outpatient encounter
     source_encounter_detail_sdf = visit_detail_code_mapper(source_encounter_detail_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
 
     # Map type of encounter detail
     source_encounter_detail_sdf = visit_detail_source_code_mapper(source_encounter_detail_sdf, concept_sdf, oid_to_vocab_sdf)
+
+    source_encounter_detail_sdf = source_encounter_detail_sdf.withColumn("g_source_table_name", F.lit("source_encounter_detail"))
+    source_encounter_detail_sdf = source_encounter_detail_sdf.withColumn("s_g_id", F.col("g_id"))
+
+    source_encounter_detail_sdf = add_g_source_system(source_encounter_detail_sdf)
 
     # Map fields to encounter
     visit_detail_field_map = {
@@ -515,7 +580,11 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_visit_detail_end_date": "visit_detail_end_date",
         "s_visit_detail_type": "visit_detail_source_value",
         "s_person_id": "s_person_id",
-        "g_care_site_id": "care_site_id"
+        "g_care_site_id": "care_site_id",
+        "s_id": "s_id",
+        "g_source_table_name": "g_source_table_name",
+        "s_g_id": "s_g_id",
+        "g_source_system": "g_source_system"
     }
     ohdsi_visit_detail_sdf = mapping_utilities.map_table_column_names(source_encounter_detail_sdf, visit_detail_field_map)
     ohdsi_visit_detail_sdf = mapping_utilities.column_names_to_align_to(ohdsi_visit_detail_sdf,
@@ -529,8 +598,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     logging.info(f"Finished building visit_detail (Total elapsed time: {format_log_time(visit_detail_build_start_time, visit_detail_build_end_time)})")
 
     ohdsi_sdf_dict["visit_detail"] = ohdsi_visit_detail_sdf, visit_detail_path
-    if evaluate_samples:
-        generate_local_samples(ohdsi_observation_period_sdf, local_path, "visit_detail")
+    # if evaluate_samples:
+    #     generate_local_samples(ohdsi_observation_period_sdf, local_path, "visit_detail")
 
     # Procedure source_condition (generating domain source tables)
     logging.info("Started processing source_condition data (build domain mapped tables)")
@@ -546,18 +615,13 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_condition_sdf = condition_type_code_mapper(source_condition_sdf, concept_sdf, oid_to_vocab_sdf)
     source_condition_sdf = condition_status_code_mapper(source_condition_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf)
 
-    # Add provider associated with the condition
+    # Add the provider associated with the diagnosis/condition
     source_condition_sdf = source_condition_sdf.alias("c").join(ohdsi_provider_sdf.alias("p"),
                                                     F.col("c.k_provider") == F.col(
                                                         "p.provider_source_value"), how="left_outer"). \
         select("c.*", F.col("p.provider_id").alias("g_provider_id"))
 
-    if CHECK_POINTING == "LOCAL":
-        source_condition_sdf = source_condition_sdf.localCheckpoint()
-    elif CHECK_POINTING == "REMOTE":
-        source_condition_sdf = source_condition_sdf.checkpoint()
-    else:
-        pass
+    source_condition_sdf = add_g_source_system(source_condition_sdf)
 
     # Determine the domain based on mapped concept_id's domain
     source_condition_matched_sdf = map_codes_to_domain(source_condition_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf,
@@ -571,9 +635,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         F.col("s_end_condition_datetime")))
 
     # Write a parquet file partitioned by domain
-    source_condition_matched_sdf = write_source_to_parquet_partitioned_by_domain(source_condition_matched_sdf,
-                                                                                 output_path,
-                                                                               "source_condition_matched")
+    source_condition_matched_sdf = build_matched_tables_in_stages(source_condition_sdf, source_condition_matched_sdf,
+                                                               "source_condition", config, output_path)
 
     condition_domain_field_map = {
         "g_condition_occurrence_id": "condition_occurrence_id",
@@ -592,7 +655,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
         "s_g_id": "s_g_id",
-        "g_provider_id": "provider_id"
+        "g_provider_id": "provider_id",
+        "g_source_system": "g_source_system"
     }
 
     root_source_path = output_path + "source/"
@@ -604,7 +668,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                    domain="Condition",
                                                                    table_name="condition_occurrence",
                                                                    source_path=condition_source_path)
-
     # Holds a lists of data frames
     ohdsi_sdf_dict["condition_occurrence"] = []
     ohdsi_sdf_dict["procedure_occurrence"] = []
@@ -624,10 +687,10 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     ohdsi_sdf_dict["condition_occurrence"] += [condition_domain_sdf]
 
-    if evaluate_samples:
-        generate_local_samples(condition_domain_sdf, local_path, "condition_occurrence")
+    # if evaluate_samples:
+    #     generate_local_samples(condition_domain_sdf, local_path, "condition_occurrence")
 
-    if ohdsi_version == "5.3.1":
+    if ohdsi_version == "5.4.1":
         procedure_domain_condition_source_field_map = {
             "g_condition_occurrence_id": "procedure_occurrence_id",
             "g_person_id": "person_id",
@@ -642,24 +705,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "g_condition_type_concept_id": "procedure_type_concept_id",
             "s_id": "s_id",
             "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
-        }
-    elif ohdsi_version == "5.4.1":
-        procedure_domain_condition_source_field_map = {
-            "g_condition_occurrence_id": "procedure_occurrence_id",
-            "g_person_id": "person_id",
-            "g_visit_occurrence_id": "visit_occurrence_id",
-            "g_source_concept_id": "procedure_source_concept_id",
-            "g_concept_id": "procedure_concept_id",
-            "s_start_condition_datetime": "procedure_datetime",
-            "g_start_condition_date": "procedure_date",
-            "s_end_condition_datetime": "procedure_end_datetime",
-            "g_end_condition_date": "procedure_end_date",
-            "s_condition_code": "procedure_source_value",
-            "g_condition_type_concept_id": "procedure_type_concept_id",
-            "s_id": "s_id",
-            "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
+            "s_g_id": "s_g_id",
+            "g_provider_id": "provider_id",
+            "g_source_system": "g_source_system"
         }
 
     procedure_domain_condition_source_sdf = build_mapped_domain_df(spark, source_condition_matched_sdf,
@@ -671,8 +719,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     ohdsi_sdf_dict["procedure_occurrence"] += [procedure_domain_condition_source_sdf]
 
-    if evaluate_samples:
-        generate_local_samples(procedure_domain_condition_source_sdf, local_path, "procedure_occurrence_source_condition")
+    # if evaluate_samples:
+    #     generate_local_samples(procedure_domain_condition_source_sdf, local_path, "procedure_occurrence_source_condition")
 
     observation_domain_condition_source_field_map = {
         "g_condition_occurrence_id": "observation_id",
@@ -686,7 +734,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_condition_type_concept_id": "observation_type_concept_id",
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id"
+        "s_g_id": "s_g_id",
+        "g_provider_id": "provider_id",
+        "g_source_system": "g_source_system"
     }
 
     observation_domain_condition_source_sdf = build_mapped_domain_df(spark, source_condition_matched_sdf,
@@ -697,9 +747,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                      source_path=condition_source_path)
 
     ohdsi_sdf_dict["observation"] += [observation_domain_condition_source_sdf]
-
-    if evaluate_samples:
-        generate_local_samples(observation_domain_condition_source_sdf, local_path, "observation_source_condition")
 
     measurement_domain_condition_source_field_map = {
         "g_condition_occurrence_id": "measurement_id",
@@ -713,7 +760,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_condition_type_concept_id": "measurement_type_concept_id",
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id"
+        "s_g_id": "s_g_id",
+        "g_provider_id": "provider_id",
+        "g_source_system": "g_source_system"
     }
 
     measurement_domain_condition_source_sdf = build_mapped_domain_df(spark, source_condition_matched_sdf,
@@ -728,9 +777,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_condition_process_end_time = time.time()
     logging.info(f"Finished processing source_condition (Total elapsed time: {format_log_time(source_condition_process_start_time, source_condition_process_end_time)})")
 
-    if evaluate_samples:
-        generate_local_samples(measurement_domain_condition_source_sdf, local_path, "measurement_source_condition.csv")
-
     # Process source_procedure
     logging.info("Started processing source_procedure")
     source_procedure_process_start_time = time.time()
@@ -740,18 +786,18 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_procedure_sdf = align_to_visit(source_procedure_sdf, ohdsi_person_sdf, visit_source_link_sdf)
 
     source_procedure_sdf = source_procedure_sdf.withColumn("g_start_procedure_date", F.to_date("s_start_procedure_datetime"))
-    if ohdsi_version == "5.3.1":
-        pass
-    elif ohdsi_version == "5.4.1":
+    if ohdsi_version == "5.4.1":
         source_procedure_sdf = source_procedure_sdf.withColumn("g_end_procedure_date", F.to_date("s_end_procedure_datetime"))
 
     source_procedure_sdf = procedure_type_code_mapper(source_procedure_sdf, concept_sdf, oid_to_vocab_sdf)
 
-    # Add provider associated with procedure
+    # Add provider associated with a procedure
     source_procedure_sdf = source_procedure_sdf.alias("pc").join(ohdsi_provider_sdf.alias("p"),
                                                                 F.col("pc.k_provider") == F.col(
                                                                     "p.provider_source_value"), how="left_outer"). \
         select("pc.*", F.col("p.provider_id").alias("g_provider_id"))
+
+    source_procedure_sdf = add_g_source_system(source_procedure_sdf)
 
     source_procedure_matched_sdf = map_codes_to_domain(source_procedure_sdf, concept_sdf, oid_to_vocab_sdf,
                                                        concept_map_sdf,
@@ -761,26 +807,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                        join_type="left_outer")
 
     # Write a parquet file partitioned by domain
-    source_procedure_matched_sdf = write_source_to_parquet_partitioned_by_domain(source_procedure_matched_sdf,
-                                                                                 output_path,
-                                                                                  "source_procedure_matched")
-    if ohdsi_version == "5.3.1":
-        procedure_field_map = {
-            "g_procedure_occurrence_id": "procedure_occurrence_id",
-            "g_person_id": "person_id",
-            "g_visit_occurrence_id": "visit_occurrence_id",
-            "g_source_concept_id": "procedure_source_concept_id",
-            "g_concept_id": "procedure_concept_id",
-            "s_start_procedure_datetime": "procedure_datetime",
-            "g_start_procedure_date": "procedure_date",
-            "s_procedure_code": "procedure_source_value",
-            "g_procedure_type_concept_id": "procedure_type_concept_id",
-            "s_id": "s_id",
-            "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id",
-            "g_provider_id": "provider_id"
-        }
-    elif ohdsi_version == "5.4.1":
+    source_procedure_matched_sdf = build_matched_tables_in_stages(source_procedure_sdf, source_procedure_matched_sdf, "source_procedure", config, output_path)
+
+    if ohdsi_version == "5.4.1":
         procedure_field_map = {
             "g_procedure_occurrence_id": "procedure_occurrence_id",
             "g_person_id": "person_id",
@@ -796,7 +825,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "s_id": "s_id",
             "g_source_table_name": "g_source_table_name",
             "s_g_id": "s_g_id",
-            "g_provider_id": "provider_id"
+            "g_provider_id": "provider_id",
+            "g_source_system": "g_source_system"
         }
 
     procedure_source_path = root_source_path + "procedure/"
@@ -810,27 +840,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     ohdsi_sdf_dict["procedure_occurrence"] += [procedure_source_sdf]
 
-    if evaluate_samples:
-        generate_local_samples(procedure_source_sdf, local_path, "procedure_occurrence")
-
-    # Source Procedure -> domain/mapped_domain Drug
     # TODO:  drug_exposure_end_date cannot be null
-    if ohdsi_version == "5.3.1":
-        drug_domain_procedure_source_field_map = {
-            "g_procedure_occurrence_id": "drug_exposure_id",
-            "g_person_id": "person_id",
-            "g_visit_occurrence_id": "visit_occurrence_id",
-            "g_source_concept_id": "drug_source_concept_id",
-            "g_concept_id": "drug_concept_id",
-            "s_start_procedure_datetime": "drug_exposure_start_datetime",
-            "g_start_procedure_date": "drug_exposure_start_date",
-            "s_procedure_code": "drug_source_value",
-            "g_procedure_type_concept_id": "drug_type_concept_id",
-            "s_id": "s_id",
-            "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
-        }
-    elif ohdsi_version == "5.4.1":
+    if ohdsi_version == "5.4.1":
         drug_domain_procedure_source_field_map = {
             "g_procedure_occurrence_id": "drug_exposure_id",
             "g_person_id": "person_id",
@@ -845,7 +856,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "g_procedure_type_concept_id": "drug_type_concept_id",
             "s_id": "s_id",
             "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
+            "s_g_id": "s_g_id",
+            "g_provider_id": "provider_id",
+            "g_source_system": "g_source_system"
         }
 
     drug_domain_procedure_source_sdf = build_mapped_domain_df(spark, source_procedure_matched_sdf,
@@ -854,9 +867,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                      domain="Drug",
                                                                      table_name="drug_exposure",
                                                                      source_path=procedure_source_path)
-
-    if evaluate_samples:
-        generate_local_samples(drug_domain_procedure_source_sdf, local_path, "drug_exposure_source_procedure")
 
     ohdsi_sdf_dict["drug_exposure"] += [drug_domain_procedure_source_sdf]
 
@@ -872,7 +882,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_procedure_type_concept_id": "measurement_type_concept_id",
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id"
+        "s_g_id": "s_g_id",
+        "g_provider_id": "provider_id",
+        "g_source_system": "g_source_system"
     }
 
     measurement_domain_procedure_source_sdf = build_mapped_domain_df(spark, source_procedure_matched_sdf,
@@ -883,9 +895,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                      source_path=procedure_source_path)
 
     ohdsi_sdf_dict["measurement"] += [measurement_domain_procedure_source_sdf]
-
-    if evaluate_samples:
-        generate_local_samples(measurement_domain_procedure_source_sdf, local_path, "measurement_source_procedure")
 
     observation_domain_procedure_source_field_map = {
         "g_procedure_occurrence_id": "observation_id",
@@ -899,7 +908,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_procedure_type_concept_id": "observation_type_concept_id",
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id"
+        "s_g_id": "s_g_id",
+        "g_provider_id": "provider_id",
+        "g_source_system": "g_source_system"
     }
 
     observation_domain_procedure_source_sdf = build_mapped_domain_df(spark, source_procedure_matched_sdf,
@@ -911,25 +922,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     ohdsi_sdf_dict["observation"] += [observation_domain_procedure_source_sdf]
 
-    if evaluate_samples:
-        generate_local_samples(observation_domain_procedure_source_sdf, local_path, "observation_source_procedure")
-
-    if ohdsi_version == "5.3.1":
-        device_domain_procedure_source_field_map = {
-            "g_procedure_occurrence_id": "device_exposure_id",
-            "g_person_id": "person_id",
-            "g_visit_occurrence_id": "visit_occurrence_id",
-            "g_source_concept_id": "device_source_concept_id",
-            "g_concept_id": "device_concept_id",
-            "s_start_procedure_datetime": "device_exposure_start_datetime",
-            "g_start_procedure_date": "device_exposure_start_date",
-            "s_procedure_code": "device_source_value",
-            "g_procedure_type_concept_id": "device_type_concept_id",
-            "s_id": "s_id",
-            "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
-        }
-    elif ohdsi_version == "5.4.1":
+    if ohdsi_version == "5.4.1":
         device_domain_procedure_source_field_map = {
             "g_procedure_occurrence_id": "device_exposure_id",
             "g_person_id": "person_id",
@@ -944,7 +937,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "g_procedure_type_concept_id": "device_type_concept_id",
             "s_id": "s_id",
             "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
+            "s_g_id": "s_g_id",
+            "g_provider_id": "provider_id",
+            "g_source_system": "g_source_system"
         }
 
     device_domain_procedure_source_sdf = build_mapped_domain_df(spark, source_procedure_matched_sdf,
@@ -958,9 +953,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_procedure_process_end_time = time.time()
     logging.info(f"Finished processing source_procedure (Total elapsed time: {format_log_time(source_procedure_process_start_time, source_procedure_process_end_time)})")
 
-    if evaluate_samples:
-        generate_local_samples(device_domain_procedure_source_sdf, local_path, "device_exposure_source_procedure")
-
     # Device_Exposure
     logging.info("Started building main device_exposure table")
     source_device_process_start_time = time.time()
@@ -969,12 +961,19 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     source_device_sdf = align_to_visit(source_device_sdf, ohdsi_person_sdf, visit_source_link_sdf)
 
+    # Add the provider associated with the device
+    source_device_sdf = source_device_sdf.alias("d").join(ohdsi_provider_sdf.alias("p"),
+                                                                F.col("d.k_provider") == F.col(
+                                                                    "p.provider_source_value"), how="left_outer"). \
+        select("d.*", F.col("p.provider_id").alias("g_provider_id"))
+
+
     source_device_sdf = source_device_sdf.withColumn("g_start_device_date", F.to_date("s_start_device_datetime"))
     source_device_sdf = source_device_sdf.withColumn("g_end_device_date", F.to_date("s_end_device_datetime"))
     source_device_sdf = device_type_code_mapper(source_device_sdf, concept_sdf, oid_to_vocab_sdf)
 
-    #(source_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf, m_code, m_code_oid, s_code, s_code_oid,
-    #                                       source_concept_id_field_name, concept_id_field_name, mapped_domain_id=None)
+    source_device_sdf = add_g_source_system(source_device_sdf)
+
     source_device_matched_sdf = mapped_and_source_standard_code_mapper(source_device_sdf, concept_sdf, oid_to_vocab_sdf,
                                                        concept_map_sdf,
                                                        "m_device_code", "m_device_code_type_oid",
@@ -992,7 +991,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     source_device_matched_sdf = source_device_matched_sdf.withColumn("s_g_id", F.col("g_id"))
 
-
     device_exposure_source_field_map = {
         "g_id": "device_exposure_id",
         "g_person_id": "person_id",
@@ -1008,7 +1006,9 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
         "s_g_id": "s_g_id",
-        "s_unique_device_identifier": "unique_device_id"
+        "g_provider_id": "provider_id",
+        "s_unique_device_identifier": "unique_device_id",
+        "g_source_system": "g_source_system"
     }
 
     device_source_path = root_source_path + "device/"
@@ -1025,7 +1025,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     logging.info(
         f"Finished processing source_procedure (Total elapsed time: {format_log_time(source_device_process_start_time, source_device_process_end_time)})")
 
-    # Main Drug Exposure
+    #  Drug Exposure
     logging.info("Started building main drug_exposure table")
     drug_exposure_build_start_time = time.time()
     source_med_sdf = prepared_source_sdf_dict["source_medication"]
@@ -1041,7 +1041,12 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_med_sdf = source_med_sdf.withColumn("gg_drug_code", F.expr("coalesce(s_drug_code, m_drug_code, g_drug_code)"))
     source_med_sdf = source_med_sdf.withColumn("gg_drug_code_text", F.expr("coalesce(s_drug_text, s_drug_alternative_text, m_drug_text, g_drug_text)"))
 
-    source_med_sdf = source_med_sdf.withColumn("g_drug_code_with_name", F.expr("gg_drug_code || '|' || gg_drug_code_text"))
+    source_med_sdf = source_med_sdf.withColumn("g_drug_code_with_name", F.expr("coalesce(gg_drug_code, '') || '|' || coalesce(gg_drug_code_text, '')"))
+
+    # Case where s_quantity is not specified, then we use the dose
+    source_med_sdf = source_med_sdf.withColumn("g_quantity", F.cast(DoubleType, F.coalesce(F.col("s_quantity"), F.col("m_dose"), F.col("s_dose"))))
+
+    source_med_sdf = source_med_sdf.withColumn("g_sig", F.coalesce(F.col("s_patient_instructions"), F.col("s_detail_line")))
 
     source_med_sdf = drug_type_m_code_mapper(source_med_sdf, concept_sdf, oid_to_vocab_sdf)
     source_med_sdf = drug_type_s_code_mapper(source_med_sdf, concept_sdf, oid_to_vocab_sdf)
@@ -1055,6 +1060,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                                                                     "p.provider_source_value"), how="left_outer"). \
         select("m.*", F.col("p.provider_id").alias("g_provider_id"))
 
+    source_med_sdf = add_g_source_system(source_med_sdf)
+
     source_matched_med_sdf = three_level_standard_code_mapper(source_med_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf,
                                                       "m_drug_code", "m_drug_code_type_oid",
                                                       "s_drug_code", "s_drug_code_type_oid",
@@ -1065,8 +1072,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     source_matched_med_sdf = source_matched_med_sdf.withColumn("g_source_table_name", F.lit("source_medication"))
 
-    source_matched_med_sdf = write_source_to_parquet_partitioned_by_domain(source_matched_med_sdf, output_path,
-                                                                               "source_med_matched")
+    source_matched_med_sdf = build_matched_tables_in_stages(source_med_sdf, source_matched_med_sdf,
+                                                               "source_medication", config, output_path)
 
     source_drug_domain_sdf = source_matched_med_sdf.filter((F.col("mapped_domain_id") == F.lit("Drug")) | (F.col("mapped_domain_id").isNull()))
 
@@ -1084,14 +1091,16 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "s_route": "route_source_value",
         "s_status": "stop_reason",
         "s_dose": "dose_source_value",
-        "s_quantity": "quantity",
+        "g_quantity": "quantity",
         "s_dose_unit": "dose_unit_source_value",
         "g_drug_type_concept_id": "drug_type_concept_id",
         "g_route_concept_id": "route_concept_id",
+        "g_sig": "sig",
         "s_id": "s_id",
         "g_provider_id": "provider_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id"
+        "s_g_id": "s_g_id",
+        "g_source_system": "g_source_system"
     }
 
     drug_source_path = root_source_path + "drug/"
@@ -1109,9 +1118,6 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     logging.info(f"Finished building main drug_exposure table ({format_log_time(drug_exposure_build_start_time, drug_exposure_build_end_time)})")
 
     ohdsi_sdf_dict["drug_exposure"] += [ohdsi_drug_sdf]
-
-    if evaluate_samples:
-        generate_local_samples(ohdsi_drug_sdf, local_path, "drug_exposure")
 
     # Measurement (labs and clinical events)
     logging.info("Started processing source_result")
@@ -1132,20 +1138,32 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     source_result_sdf = operator_code_mapper(source_result_sdf, concept_sdf, oid_to_vocab_sdf)
 
-
     source_result_sdf = source_result_sdf.withColumn("g_obtained_date", F.to_date(F.col("s_obtained_datetime")))
 
     source_result_sdf = source_result_sdf.withColumn("g_code", F.expr("coalesce(m_code, s_code)"))
 
     source_result_sdf = source_result_sdf.withColumn("g_result_text", F.expr("coalesce(m_result_text, s_result_text)"))
 
+    source_result_sdf = source_result_sdf.withColumn("g_result_unit", F.expr("coalesce(m_result_unit, s_result_unit)"))
+
     source_result_sdf = source_result_sdf.withColumn("g_result_numeric", F.coalesce(F.col("m_result_numeric"), F.col("s_result_numeric")).cast("double"))
 
     source_result_sdf = source_result_sdf.withColumn("g_result_numeric_lower",
-                                                     F.col("s_result_numeric_lower").cast("double"))
+                                                     F.coalesce(F.col("m_result_numeric_lower").cast("double"), F.col("s_result_numeric_lower").cast("double")))
 
     source_result_sdf = source_result_sdf.withColumn("g_result_numeric_upper",
-                                                     F.col("s_result_numeric_upper").cast("double"))
+                                                     F.coalesce(F.col("m_result_numeric_upper").cast("double"),F.col("s_result_numeric_upper").cast("double")))
+
+    source_result_sdf = source_result_sdf.withColumn("gg_value_as_concept_id", F.when(F.col("g_value_as_concept_id") > 0, F.col("g_value_as_concept_id")).otherwise(F.col("g_value_as_source_concept_id")))
+
+    source_result_sdf = add_g_source_system(source_result_sdf)
+
+    source_result_partition_by = None
+    if "build_by_stages" in config:
+        if "source_result" in config["build_by_stages"]:
+            source_result_partition_by = config["build_by_stages"]["source_result"]
+
+    source_result_sdf, _ = mapping_utilities.write_parquet_file_and_reload(spark, source_result_sdf, "source_result_joined", output_path + "support/", partition_by=source_result_partition_by)
 
     source_result_matched_sdf = mapped_and_source_standard_code_mapper(source_result_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf,
                                            "m_code", "m_code_type_oid", "s_code", "s_code_type_oid",
@@ -1159,9 +1177,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     source_result_matched_sdf = source_result_matched_sdf.withColumn("g_source_table_name", F.lit("source_result"))
 
-    source_result_matched_sdf = write_source_to_parquet_partitioned_by_domain(source_result_matched_sdf,
-                                                                              output_path,
-                                                                              "source_result_matched")
+    source_result_matched_sdf = build_matched_tables_in_stages(source_result_sdf, source_result_matched_sdf, "source_result", config, output_path)
 
     result_field_map = {
         "g_id": "measurement_id",
@@ -1173,17 +1189,18 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_code": "measurement_source_value",
         "s_obtained_datetime": "measurement_datetime",
         "g_obtained_date": "measurement_date",
-        "g_value_as_concept_id": "value_as_concept_id",
+        "gg_value_as_concept_id": "value_as_concept_id",
         "g_result_numeric": "value_as_number",
         "g_result_text": "value_source_value",
         "g_unit_concept_id": "unit_concept_id",
-        "s_result_unit": "unit_source_value",
+        "g_result_unit": "unit_source_value",
         "g_result_numeric_lower": "range_low",
         "g_result_numeric_upper": "range_high",
         "g_operator_concept_id": "operator_concept_id",
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id"
+        "s_g_id": "s_g_id",
+        "g_source_system": "g_source_system"
     }
 
     result_source_path = root_source_path + "result/"
@@ -1197,10 +1214,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     ohdsi_sdf_dict["measurement"] += [ohdsi_measurement_sdf]
 
-    if evaluate_samples:
-        generate_local_samples(ohdsi_measurement_sdf, local_path, "measurement")
-
-    if ohdsi_version == "5.3.1":
+    if ohdsi_version == "5.4.1":
         observation_field_map = {
             "g_id": "observation_id",
             "g_person_id": "person_id",
@@ -1211,35 +1225,15 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
             "g_code": "observation_source_value",
             "s_obtained_datetime": "observation_datetime",
             "g_obtained_date": "observation_date",
-            "g_value_as_concept_id": "value_as_concept_id",
+            "gg_value_as_concept_id": "value_as_concept_id",
             "g_result_numeric": "value_as_number",
             "g_result_text": "value_as_string",
             "g_unit_concept_id": "unit_concept_id",
             "s_result_unit": "unit_source_value",
             "s_id": "s_id",
             "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
-        }
-    elif ohdsi_version == "5.4.1":
-
-        observation_field_map = {
-            "g_id": "observation_id",
-            "g_person_id": "person_id",
-            "g_visit_occurrence_id": "visit_occurrence_id",
-            "g_measurement_type_concept_id": "observation_type_concept_id",
-            "g_measurement_concept_id": "observation_concept_id",
-            "g_measurement_source_concept_id": "observation_source_concept_id",
-            "g_code": "observation_source_value",
-            "s_obtained_datetime": "observation_datetime",
-            "g_obtained_date": "observation_date",
-            "g_value_as_concept_id": "value_as_concept_id",
-            "g_result_numeric": "value_as_number",
-            "g_result_text": "value_as_string",
-            "g_unit_concept_id": "unit_concept_id",
-            "s_result_unit": "unit_source_value",
-            "s_id": "s_id",
-            "g_source_table_name": "g_source_table_name",
-            "s_g_id": "s_g_id"
+            "s_g_id": "s_g_id",
+            "g_source_system": "g_source_system"
         }
 
     ohdsi_observation_sdf = build_mapped_domain_df(spark, source_result_matched_sdf,
@@ -1254,11 +1248,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_result_process_end_time = time.time()
     logging.info(f"Finished processing source_result (Total elapsed time: {format_log_time(source_result_process_start_time, source_result_process_end_time)})")
 
-    if evaluate_samples:
-        generate_local_samples(ohdsi_observation_sdf, local_path, "observation")
-
     # Notes
-
     logging.info("Started building note table")
     note_build_start_time = time.time()
     source_note_sdf = prepared_source_sdf_dict["source_note"]
@@ -1267,6 +1257,12 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     source_note_sdf = source_note_sdf.withColumn("s_g_id", F.col("g_id"))
 
     source_note_sdf = align_to_visit(source_note_sdf, ohdsi_person_sdf, visit_source_link_sdf)
+
+    # Add provider associated with note
+    source_note_sdf = source_note_sdf.alias("n").join(ohdsi_provider_sdf.alias("p"),
+                                                                F.col("n.k_provider") == F.col(
+                                                                    "p.provider_source_value"), how="left_outer"). \
+        select("n.*", F.col("p.provider_id").alias("g_provider_id"))
 
     source_note_sdf = note_class_code_mapper(source_note_sdf, concept_sdf, oid_to_vocab_sdf)
 
@@ -1288,6 +1284,8 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
     source_note_sdf = source_note_sdf.withColumn("g_source_table_name", F.lit("source_note"))
 
+    source_note_sdf = add_g_source_system(source_note_sdf)
+
     note_source_field_map = {
         "g_id": "note_id",
         "g_person_id": "person_id",
@@ -1300,10 +1298,12 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "g_note_type_concept_id": "note_type_concept_id",
         "s_id": "s_id",
         "g_source_table_name": "g_source_table_name",
-        "s_g_id": "s_g_id",
         "s_note_class": "note_source_value",
         "s_note_title": "note_title",
-        "s_note_text": "note_text"
+        "s_note_text": "note_text",
+        "g_provider_id": "provider_id",
+        "s_g_id": "s_g_id",
+        "g_source_system": "g_source_system"
     }
 
     source_note_sdf = mapping_utilities.map_table_column_names(source_note_sdf, note_source_field_map)
@@ -1315,9 +1315,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
     ohdsi_sdf_dict["note"] = ohdsi_note_sdf, note_path
 
     note_build_end_time = time.time()
-    logging.info(
-        f"Finished processing source note (Total elapsed time: f{format_log_time(note_build_start_time, note_build_end_time)})")
-
+    logging.info(f"Finished processing source note (Total elapsed time: {format_log_time(note_build_start_time, note_build_end_time)})")
 
     # Metadata tables
     logging.info("Generating metadata")
@@ -1326,10 +1324,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
         cdm_release_date = datetime.datetime.utcnow()
 
-        if ohdsi_version == "5.3.1":
-            cdm_version = "CDM v5.3.1"
-
-        elif ohdsi_version == "5.4.1":
+        if ohdsi_version == "5.4.1":
             cdm_version = "CDM v5.4.1"
         else:
             cdm_version = None
@@ -1408,11 +1403,12 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         "cost": ohdsi.CostObject(),
         "cohort_definition": ohdsi.CohortDefinitionObject(),
 
-        "fact_relationship": ohdsi.FactRelationshipObject(),
-
         "metadata": ohdsi.MetadataObject(),
         "cdm_source": ohdsi.CdmSourceObject(),
     }
+
+    if "fact_relationship" not in config_dict:
+        empty_tables_dict["fact_relationship"] = ohdsi.FactRelationshipObject()
 
     exported_table_dict["ohdsi"] = {}
     if write_cdm_source:
@@ -1426,10 +1422,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
 
         exported_table_dict["ohdsi"]["cdm_source"] = sdf_path
 
-    if ohdsi_version == "5.3.1":
-        empty_tables_dict["attribute_definition"] = ohdsi.AttributeDefinitionObject()
-
-    elif ohdsi_version == "5.4.1":
+    if ohdsi_version == "5.4.1":
         empty_tables_dict["episode"] = ohdsi.EpisodeObject()
         empty_tables_dict["episode_event"] = ohdsi.EpisodeEventObject()
 
@@ -1448,6 +1441,7 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
                          "device_exposure"]
 
     logging.info("Combining tables")
+    logging.info("Combining main OHDSI tables")
     combined_tables_dict = {}
     for table_name in tables_to_combine:
         logging.info(f"Building {table_name}")
@@ -1468,42 +1462,165 @@ def main(config, compute_data_checks=False, evaluate_samples=True, export_json_f
         else:
             exported_table_dict["ohdsi"][table_name] = sdf_key[1]
 
+    source_relationship_sdf_dict = {}
+    fact_relationship_sdf_dict = {}
+
+    if "fact_relationship" in config_dict:
+        logging.info("Building 'fact_relationship' table")
+
+        fact_relationship_build_start_time = time.time()
+
+        table_domain_dict = {
+            "person": "Person",
+            "provider": "Provider",
+            "visit_occurrence": "Visit",
+            "payer_plan_period": "Payer - institution administering healthcare transactions",
+            "condition_occurrence": "Condition",
+            "procedure_occurrence": "Procedure",
+            "drug_exposure": "Drug",
+            "measurement": "Measurement",
+            "observation": "Observation",
+            "device_exposure": "Device",
+            "note": "Note",
+            "care_site": "Care site",
+            "location": "Geographical object" # Closest match
+        }
+
+        with open(oid_to_vocab_id_path) as f:
+            oid_to_vocab_dict = json.load(f)
+
+        i = 0
+        for table_dict in config_dict["fact_relationship"]:
+
+            table = table_dict["source_table_name"]
+            source_relationship_path = generate_parquet_path(config_dict["prepared_source_table_path"], table)
+
+            logging.info(f"Reading '{source_relationship_path}'")
+            source_relationship_sdf_dict[table] = spark.read.parquet(source_relationship_path)
+
+            for relationship in table_dict["relationships_to_generate"]:
+                logging.info(f"   Building relationship: {relationship['s_relationship']}")
+
+                ohdsi_from_table_name = relationship["ohdsi_table_from"]
+                ohdsi_to_table_name = relationship["ohdsi_table_to"]
+
+                if ohdsi_from_table_name in combined_tables_dict:
+                    ohdsi_from_sdf = combined_tables_dict[ohdsi_from_table_name][0]
+                else:
+                    ohdsi_from_sdf, _ = ohdsi_sdf_dict[ohdsi_from_table_name]
+
+                if ohdsi_to_table_name in combined_tables_dict:
+                    ohdsi_to_sdf = combined_tables_dict[ohdsi_to_table_name][0]
+                else:
+                    ohdsi_to_sdf, _ = ohdsi_sdf_dict[ohdsi_to_table_name]
+
+                sr_sdf = source_relationship_sdf_dict[table]
+                sr_sdf = filter_out_i_excluded(sr_sdf)
+
+                sr_sdf = sr_sdf.where(
+                    F.col("s_relationship") == F.lit(relationship["s_relationship"]))
+                s_mapping_info = \
+                    sr_sdf.select("s_target_to_table_name", "s_target_from_table_name", "s_target_from_table_field",
+                                  "s_target_to_table_field", "s_relationship_code",
+                                  "s_relationship_code_type_oid").distinct().toPandas().to_dict("records")[0]
+
+                relationship_vocabulary = oid_to_vocab_dict[s_mapping_info["s_relationship_code_type_oid"]]
+
+                relationship_info = concept_sdf.where(
+                    (F.col("concept_code") == F.lit(s_mapping_info["s_relationship_code"])) & (F.col("vocabulary_id") == F.lit(
+                        relationship_vocabulary))).toPandas().to_dict("records")[0]
+
+                s_target_from_sdf = prepared_source_sdf_dict[s_mapping_info["s_target_from_table_name"]]
+                s_target_to_sdf = prepared_source_sdf_dict[s_mapping_info["s_target_to_table_name"]]
+
+                s_target_from_field_name = s_mapping_info["s_target_from_table_field"]
+                s_target_to_field_name = s_mapping_info["s_target_to_table_field"]
+
+                part_1_sdf = sr_sdf.alias("sr").join(s_target_from_sdf.alias("f"),
+                                                     F.col("f." + s_target_from_field_name) == F.col(
+                                                         "sr.s_target_from_value"))
+
+                part_2_sdf = part_1_sdf.join(s_target_to_sdf.alias("t"),
+                                             F.col("t." + s_target_to_field_name) == F.col("sr.s_target_to_value"))
+
+                part_3_sdf = part_2_sdf.join(ohdsi_from_sdf.alias("of"),
+                                             (F.col("of.s_g_id") == F.col("f.g_id"))  & (F.col(
+                                                 "of.g_source_table_name") == F.lit(
+                                                 s_mapping_info["s_target_from_table_name"])))
+
+                part_4_sdf = part_3_sdf.join(ohdsi_to_sdf.alias("ot"), (F.col("ot.s_g_id") == F.col("t.g_id")) & (F.col(
+                    "ot.g_source_table_name") == F.lit(s_mapping_info["s_target_to_table_name"])))
+
+                from_domain_name = table_domain_dict[ohdsi_from_table_name]
+                to_domain_name = table_domain_dict[ohdsi_to_table_name]
+
+                from_concept_id = concept_sdf.where(
+                    (F.col("domain_id") == F.lit("Metadata"))  & (F.col("vocabulary_id") == F.lit("Domain")) & (F.col(
+                        "concept_name") == F.lit(from_domain_name))).toPandas().to_dict("records")[0]["concept_id"]
+
+                to_concept_id = concept_sdf.where(
+                    (F.col("domain_id") == F.lit("Metadata")) & (F.col("vocabulary_id") == F.lit("Domain")) & (F.col(
+                        "concept_name") == F.lit(to_domain_name))).toPandas().to_dict("records")[0]["concept_id"]
+
+                fact_relationship_sdf = part_4_sdf.select(F.lit(from_concept_id).alias("domain_concept_id_1"),
+                                                          F.col("of." + ohdsi_from_table_name + "_id").alias("fact_id_1"),
+                                                          F.lit(to_concept_id).alias("domain_concept_id_2"),
+                                                          F.col("ot." + ohdsi_to_table_name + "_id").alias("fact_id_2"),
+                                                          F.lit(relationship_info["concept_id"]).alias(
+                                                              "relationship_concept_id"))
+
+                fact_relationship_table_name = "fact_relationship_" + str(i)
+                fact_relationship_sdf, _ = mapping_utilities.write_parquet_file_and_reload(spark, fact_relationship_sdf,
+                                                                                           fact_relationship_table_name,
+                                                                                           output_path + "support/")
+
+                fact_relationship_sdf_dict[fact_relationship_table_name] = fact_relationship_sdf
+                i += 1
+
+    if len(fact_relationship_sdf_dict):
+        logging.info("Combining fact_relationship tables")
+
+        union_table_sdf = None
+        i = 0
+        for table_name in fact_relationship_sdf_dict:
+            if i == 0:
+                union_table_sdf = fact_relationship_sdf_dict[table_name]
+            else:
+                union_table_sdf = union_table_sdf.union(fact_relationship_sdf_dict[table_name])
+
+            i += 1
+
+        _, fact_relationship_path = mapping_utilities.write_parquet_file_and_reload(spark, union_table_sdf, "fact_relationship", output_path,
+                                                                                    partition_by="relationship_concept_id")
+        exported_table_dict["ohdsi"]["fact_relationship"] = fact_relationship_path
+
+        fact_relationship_build_end_time = time.time()
+        logging.info(
+            f"Finished building 'fact_relationship' (Total time: {format_log_time(fact_relationship_build_start_time, fact_relationship_build_end_time)}))")
+
+
     with open(export_json_file_name, "w") as fw:
         json.dump(exported_table_dict, fw, sort_keys=True, indent=4, separators=(',', ': '))
-
-    # Generate table counts
-    if compute_data_checks:
-        logging.info("Row counts for concept tables")
-        for key_name in concept_map_sdf_dict:
-            logging.info({key_name: concept_map_sdf_dict[key_name].count()})
-
-        logging.info("Row counts for prepared_source tables")
-        for key_name in prepared_source_sdf_dict:
-            logging.info({key_name: prepared_source_sdf_dict[key_name].count()})
-
-        logging.info("Row counts for OHDSI CDM tables")
-        for key_name in ohdsi_sdf_dict:
-            if type(ohdsi_sdf_dict[key_name]) == list:
-                logging.info({key_name: [sdf.count() for sdf in ohdsi_sdf_dict[key_name]]})
-            else:
-                logging.info({key_name: ohdsi_sdf_dict[key_name][0].count()})
 
     ending_time = time.time()
     logging.info(f"Finished mapping Prepared Source Tables to OHDSI CDM (Total script time: {format_log_time(starting_time, ending_time)}))")
 
 
-def align_to_visit(source_sdf, ohdsi_person_sdf, visit_source_link_sdf):
+def align_to_visit(source_sdf, ohdsi_person_sdf, visit_source_link_sdf, visit_join_type="left_outer"):
     source_sdf = filter_out_i_excluded(source_sdf)
     source_sdf = align_to_person_id(source_sdf, ohdsi_person_sdf)
 
     source_sdf = source_sdf.alias("c").join(visit_source_link_sdf.alias("v"),
                                             (F.col("c.s_encounter_id") == F.col("v.s_encounter_id")) &
-                                            (F.col("c.s_person_id") == F.col("v.s_person_id")), how="left_outer")
+                                            (F.col("c.s_person_id") == F.col("v.s_person_id")), how=visit_join_type)
 
     source_sdf = source_sdf.select("c.*", F.col("v.visit_occurrence_id").alias("g_visit_occurrence_id"))
 
     return source_sdf
 
+def add_g_source_system(sdf):
+    sdf = sdf.withColumn("g_source_system", F.coalesce(F.col("m_source_system"), F.col("s_source_system")))
+    return sdf
 
 def map_codes_to_domain(source_sdf, concept_sdf, oid_to_vocab_sdf, concept_map_sdf, code_field_name, code_field_oid,
                         id_field_name, source_table_name, join_type="inner"):
@@ -1670,13 +1787,6 @@ def three_level_standard_code_mapper(source_sdf, concept_sdf, oid_vocab_sdf, con
 
     source_sdf = source_sdf.distinct()
 
-    if CHECK_POINTING == "LOCAL":
-        source_sdf = source_sdf.localCheckpoint()  # Local checkpoint otherwise DAG (query plan) explode
-    elif CHECK_POINTING == "REMOTE":
-        source_sdf = source_sdf.checkpoint()
-    else:
-        pass
-
     return source_sdf
 
 
@@ -1703,12 +1813,12 @@ def standard_code_mapper(source_sdf, concept_sdf, oid_vocab_sdf, code, code_oid,
     source_sdf = source_sdf.withColumn(concept_id_field_name,
                                        F.expr(
                                            f"case when {concept_id_field_name} is null then 0 else {concept_id_field_name} end"))
-    if CHECK_POINTING == "LOCAL":
-        source_sdf = source_sdf.localCheckpoint()  # Local checkpoint otherwise DAG (query plan) explodes
-    elif CHECK_POINTING == "REMOTE":
-        source_sdf = source_sdf.checkpoint()
-    else:
-        pass
+    # if CHECK_POINTING == "LOCAL":
+    #     source_sdf = source_sdf.localCheckpoint()  # Local checkpoint otherwise DAG (query plan) explodes
+    # elif CHECK_POINTING == "REMOTE":
+    #     source_sdf = source_sdf.checkpoint()
+    # else:
+    #     pass
 
     return source_sdf
 
@@ -1774,7 +1884,7 @@ def admit_source_code_mapper(source_encounter_sdf, concept_sdf, oid_vocab_sdf, c
                                 "g_admitting_source_source_concept_id", "g_admitting_source_concept_id")
 
 
-def discharge_to_code_code_mapper(source_encounter_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf):
+def discharge_to_code_mapper(source_encounter_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf):
     return mapped_and_source_standard_code_mapper(source_encounter_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf,
                                 "m_discharge_to_code", "m_discharge_to_code_type_oid",
                                 "s_discharge_to_code", "s_discharge_to_code_type_oid",
@@ -1787,11 +1897,17 @@ def observation_period_source_code_mapper(source_observation_period_sdf, concept
                                 "g_period_type_concept_id")
 
 
-def payer_source_code_code_mapper(source_payer_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf):
+def payer_source_code_mapper(source_payer_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf):
     return mapped_and_source_standard_code_mapper(source_payer_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf,
                                 "m_payer_code", "m_payer_code_type_oid",
                                 "s_payer_code", "s_payer_code_type_oid",
                                 "g_payer_source_concept_id", "g_payer_concept_id")
+
+def specialty_source_code_mapper(source_payer_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf):
+    return mapped_and_source_standard_code_mapper(source_payer_sdf, concept_sdf, oid_vocab_sdf, concept_map_sdf,
+                                "m_specialty_code", "m_specialty_code_type_oid",
+                                "s_specialty_code", "s_specialty_code_type_oid",
+                                "g_specialty_source_concept_id", "g_specialty_concept_id")
 
 
 def condition_type_code_mapper(source_condition_sdf, concept_sdf, oid_vocab_sdf):
@@ -1918,15 +2034,15 @@ def build_mapped_domain_df(spark_ptr, source_matched_sdf, field_map, output_obj,
 
     domain_source_sdf = mapping_utilities.map_table_column_names(domain_source_sdf, field_map)  # Map column names
 
-    domain_source_sdf = mapping_utilities.column_names_to_align_to(domain_source_sdf, output_obj) # Only include include columns that are in the table
+    domain_source_sdf = mapping_utilities.column_names_to_align_to(domain_source_sdf, output_obj) # Only include columns that are in the table
 
     domain_source_sdf, _ = mapping_utilities.write_parquet_file_and_reload(spark_ptr, domain_source_sdf, table_name, source_path) # Write results out
 
     return domain_source_sdf
 
-
-def generate_local_samples(mapped_sdf, local_path, table_name, fraction=0.05, limit_n=10000):
-    mapped_sdf.sample(fraction).limit(limit_n).toPandas().to_csv(local_path + table_name + ".csv", index=False)
+#
+# def generate_local_samples(mapped_sdf, local_path, table_name, fraction=0.05, limit_n=10000):
+#     mapped_sdf.sample(fraction).limit(limit_n).toPandas().to_csv(local_path + table_name + ".csv", index=False)
 
 
 def format_log_time(start_time, end_time):
@@ -1937,6 +2053,48 @@ def generate_parquet_path(path, table_name):
     return path + table_name + ".parquet"
 
 
+def build_matched_tables_in_stages(source_sdf, source_matched_sdf, source_table_name, config, output_path):
+    """Builds tables in stages for large tables"""
+
+    build_table_by_stages = False
+    column_to_split_on = None
+    if "build_by_stages" in config:
+        if source_table_name in config["build_by_stages"]:
+            column_to_split_on = config["build_by_stages"][source_table_name]
+            build_table_by_stages = True
+
+    if build_table_by_stages:
+        logging.info(f"Build table in stages by splitting on: {column_to_split_on}")
+        stages_df = source_sdf.select(
+            F.col(column_to_split_on).alias("column_values_to_split_on")).distinct().toPandas()
+        splits = sorted(stages_df["column_values_to_split_on"].values.tolist())
+        logging.info(f"Total splits ({len(splits)}): {splits}")
+
+        splits_sdf_dict = {}
+        table_base_name = source_table_name + "_matched"
+        for i in range(len(splits)):
+            sdf_i = source_matched_sdf.where(F.col(column_to_split_on) == F.lit(splits[i]))
+            splits_sdf_dict[i] = write_source_to_parquet_partitioned_by_domain(sdf_i, output_path,
+                                                                               table_base_name + f"_{i}")
+
+        union_sdf = None
+        for i in range(len(splits)):
+            if i == 0:
+                union_sdf = splits_sdf_dict[i]
+            else:
+                union_sdf = union_sdf.union(splits_sdf_dict[i])
+
+        source_matched_sdf = write_source_to_parquet_partitioned_by_domain(union_sdf,
+                                                                                  output_path,
+                                                                                  source_table_name + "_matched")
+    else:
+        source_matched_sdf = write_source_to_parquet_partitioned_by_domain(source_matched_sdf,
+                                                                                  output_path,
+                                                                                  source_table_name + "_matched")
+
+    return source_matched_sdf
+
+
 if __name__ == "__main__":
 
     arg_parser_obj = argparse.ArgumentParser(description="Convert Prepared Source into an OHDSI format (5.3.1 or 5.4)")
@@ -1944,10 +2102,6 @@ if __name__ == "__main__":
     arg_parser_obj.add_argument("-c", "--config-json", dest="config_json", default="./config_54.json",
                                help="JSON configuration file")
 
-    arg_parser_obj.add_argument("-s", "--evaluate-samples", dest="evaluate_samples", action="store_true",
-                               help="Generates local samples in CSV", default=False)
-
-    arg_parser_obj.add_argument("-e", "--compute-checks", dest="compute_checks", action="store_true", default=False)
     arg_parser_obj.add_argument("-l", "--run-local", dest="run_local", default=False, action="store_true")
     arg_parser_obj.add_argument("--spark-config", dest="spark_config_file_name", default=None)
 
@@ -1957,11 +2111,10 @@ if __name__ == "__main__":
     with open(arg_obj.config_json, mode="r") as f:
         config_dict = json.load(f)
 
+    extra_spark_configs = {}
     if arg_obj.spark_config_file_name is not None:
         with open(arg_obj.spark_config_file_name, "r") as f:
             extra_spark_configs = json.load(f)
-    else:
-        extra_spark_configs = {}
 
     sconf = SparkConf()
     default_spark_conf_dict = {
@@ -1992,25 +2145,25 @@ if __name__ == "__main__":
     for key in default_spark_conf_dict:
         sconf.set(key, default_spark_conf_dict[key])
 
-        spark = SparkSession.builder.config(conf=sconf).appName("MapPreparedSourceToOHDSI").getOrCreate()
+    if RUN_LOCAL:
+        sconf.setMaster("local[*]")
+
+    spark = SparkSession.builder.config(conf=sconf).appName("MapPreparedSourceToOHDSI").getOrCreate()
 
     export_parquet_json_name = arg_obj.config_json + ".generated.parquet.json"
 
     print("Mapping Configuration:")
     pprint.pprint(config_dict)
 
-    if "check_pointing" in config_dict:
-        CHECK_POINTING = config_dict["check_pointing"]
+    # if "check_pointing" in config_dict:
+    #     CHECK_POINTING = config_dict["check_pointing"]
 
     if "ohdsi_version" in config_dict and config_dict["ohdsi_version"] == "5.4.1":
         ohdsi_version = "5.4.1"
         import preparedsource2ohdsi.ohdsi_cdm_5_4 as ohdsi
-    else:
-        import preparedsource2ohdsi.ohdsi_cdm_5_3_1 as ohdsi
-        ohdsi_version = "5.3.1"
 
-    if ohdsi_version not in ("5.3.1", "5.4.1"):
-        raise RuntimeError("Only OHDSI versions 5.3.1 and 5.4 supported")
 
-    main(config_dict, compute_data_checks=arg_obj.compute_checks, evaluate_samples=arg_obj.evaluate_samples,
-         export_json_file_name=export_parquet_json_name, ohdsi_version=ohdsi_version)
+    if ohdsi_version not in ("5.4.1"):
+        raise RuntimeError("Only OHDSI versions 5.4.1 supported")
+
+    main(config_dict, export_json_file_name=export_parquet_json_name, ohdsi_version=ohdsi_version)

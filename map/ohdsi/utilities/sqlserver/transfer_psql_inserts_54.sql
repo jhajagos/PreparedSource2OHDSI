@@ -2,30 +2,31 @@
 
 
 --Truncate tables
-truncate table "ohdsi"."payer_plan_period";
-truncate table "ohdsi"."device_exposure";
-truncate table "ohdsi"."drug_exposure";
-truncate table "ohdsi"."observation";
-truncate table "ohdsi"."measurement";
-truncate table "ohdsi"."procedure_occurrence";
-truncate table "ohdsi"."condition_occurrence";
-truncate table "ohdsi"."visit_detail";
-truncate table "ohdsi"."visit_occurrence";
-truncate table "ohdsi"."observation_period";
-truncate table "ohdsi"."death";
-truncate table "ohdsi"."person";
-truncate table "ohdsi"."provider";
-truncate table "ohdsi"."care_site";
-truncate table "ohdsi"."location";
-truncate table "ohdsi"."cdm_source";
-truncate table "ohdsi"."drug_strength";
-truncate table "ohdsi"."concept_relationship";
-truncate table "ohdsi"."relationship";
-truncate table "ohdsi"."concept_ancestor";
-truncate table "ohdsi"."vocabulary";
-truncate table "ohdsi"."concept";
-truncate table "ohdsi"."concept_class";
-truncate table "ohdsi"."domain";
+truncate table "ohdsi"."fact_relationship" cascade;
+truncate table "ohdsi"."payer_plan_period" cascade;
+truncate table "ohdsi"."device_exposure" cascade;
+truncate table "ohdsi"."drug_exposure" cascade;
+truncate table "ohdsi"."observation" cascade;
+truncate table "ohdsi"."measurement" cascade;
+truncate table "ohdsi"."procedure_occurrence" cascade;
+truncate table "ohdsi"."condition_occurrence" cascade;
+truncate table "ohdsi"."visit_detail" cascade;
+truncate table "ohdsi"."visit_occurrence" cascade;
+truncate table "ohdsi"."observation_period" cascade;
+truncate table "ohdsi"."death" cascade;
+truncate table "ohdsi"."person" cascade;
+truncate table "ohdsi"."provider" cascade;
+truncate table "ohdsi"."care_site" cascade;
+truncate table "ohdsi"."location" cascade;
+truncate table "ohdsi"."cdm_source" cascade;
+truncate table "ohdsi"."drug_strength" cascade;
+truncate table "ohdsi"."concept_relationship" cascade;
+truncate table "ohdsi"."relationship" cascade;
+truncate table "ohdsi"."concept_ancestor" cascade;
+truncate table "ohdsi"."vocabulary" cascade;
+truncate table "ohdsi"."concept" cascade;
+truncate table "ohdsi"."concept_class" cascade;
+truncate table "ohdsi"."domain" cascade;
 
 --Alter table domain
 
@@ -153,6 +154,7 @@ select "observation_period_id","person_id","observation_period_start_date","obse
 alter table "ohdsi"."visit_occurrence" alter column "visit_occurrence_id" type BIGINT;
 alter table "ohdsi"."visit_occurrence" alter column "person_id" type BIGINT;
 alter table "ohdsi"."visit_occurrence" alter column "provider_id" type BIGINT;
+alter table "ohdsi"."visit_occurrence" alter column "visit_source_value" type VARCHAR(512);
 alter table "ohdsi"."visit_occurrence" alter column "admitted_from_source_value" type VARCHAR(512);
 alter table "ohdsi"."visit_occurrence" alter column "discharged_to_source_value" type VARCHAR(512);
 
@@ -180,6 +182,7 @@ alter table "ohdsi"."condition_occurrence" alter column "person_id" type BIGINT;
 alter table "ohdsi"."condition_occurrence" alter column "provider_id" type BIGINT;
 alter table "ohdsi"."condition_occurrence" alter column "visit_occurrence_id" type BIGINT;
 alter table "ohdsi"."condition_occurrence" alter column "visit_detail_id" type BIGINT;
+alter table "ohdsi"."condition_occurrence" alter column "stop_reason" type VARCHAR(512);
 alter table "ohdsi"."condition_occurrence" alter column "condition_status_source_value" type VARCHAR(512);
 
 insert into "ohdsi"."condition_occurrence" (condition_occurrence_id,person_id,condition_concept_id,condition_start_date,condition_start_datetime,condition_end_date,condition_end_datetime,condition_type_concept_id,condition_status_concept_id,stop_reason,provider_id,visit_occurrence_id,visit_detail_id,condition_source_value,condition_source_concept_id,condition_status_source_value)
@@ -231,6 +234,7 @@ alter table "ohdsi"."drug_exposure" alter column "person_id" type BIGINT;
 alter table "ohdsi"."drug_exposure" alter column "provider_id" type BIGINT;
 alter table "ohdsi"."drug_exposure" alter column "visit_occurrence_id" type BIGINT;
 alter table "ohdsi"."drug_exposure" alter column "visit_detail_id" type BIGINT;
+alter table "ohdsi"."drug_exposure" alter column "stop_reason" type VARCHAR(512);
 alter table "ohdsi"."drug_exposure" alter column "drug_source_value" type VARCHAR(512);
 
 insert into "ohdsi"."drug_exposure" (drug_exposure_id,person_id,drug_concept_id,drug_exposure_start_date,drug_exposure_start_datetime,drug_exposure_end_date,drug_exposure_end_datetime,verbatim_end_date,drug_type_concept_id,stop_reason,refills,quantity,days_supply,sig,route_concept_id,lot_number,provider_id,visit_occurrence_id,visit_detail_id,drug_source_value,drug_source_concept_id,route_source_value,dose_unit_source_value)
@@ -259,4 +263,13 @@ alter table "ohdsi"."payer_plan_period" alter column "payer_source_value" type V
 insert into "ohdsi"."payer_plan_period" (payer_plan_period_id,person_id,payer_plan_period_start_date,payer_plan_period_end_date,payer_concept_id,payer_source_value,payer_source_concept_id,plan_concept_id,plan_source_value,plan_source_concept_id,sponsor_concept_id,sponsor_source_value,sponsor_source_concept_id,family_source_value,stop_reason_concept_id,stop_reason_source_value,stop_reason_source_concept_id)
 select "payer_plan_period_id","person_id","payer_plan_period_start_date","payer_plan_period_end_date","payer_concept_id",left("payer_source_value",512),"payer_source_concept_id","plan_concept_id","plan_source_value","plan_source_concept_id","sponsor_concept_id","sponsor_source_value","sponsor_source_concept_id","family_source_value","stop_reason_concept_id","stop_reason_source_value","stop_reason_source_concept_id" 
     from "ohdsi"."transferpayer_plan_period";
+
+
+--Alter table fact_relationship
+alter table "ohdsi"."fact_relationship" alter column "fact_id_1" type BIGINT;
+alter table "ohdsi"."fact_relationship" alter column "fact_id_2" type BIGINT;
+
+insert into "ohdsi"."fact_relationship" (domain_concept_id_1,fact_id_1,domain_concept_id_2,fact_id_2,relationship_concept_id)
+select "domain_concept_id_1","fact_id_1","domain_concept_id_2","fact_id_2","relationship_concept_id" 
+    from "ohdsi"."transferfact_relationship";
 

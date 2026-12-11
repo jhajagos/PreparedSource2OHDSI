@@ -25,12 +25,12 @@ def main(config):
     # Tables which are not used are commented out
 
     table_names = [
-                    #"allergies",
+                    "allergies",
                     #"careplans",
                     "conditions",
                     "devices",
                     "encounters",
-                    #"imaging_studies",
+                    "imaging_studies",
                     "immunizations",
                     "medications",
                     "observations",
@@ -39,7 +39,8 @@ def main(config):
                     "payers",
                     "payer_transitions",
                     "procedures",
-                    "providers",                    #"supplies"
+                    "providers",
+                    "supplies",
     ]
 
     table_dict = {tn: tn for tn in table_names}
@@ -67,7 +68,25 @@ def main(config):
    ,cast(NULL as STRING) as s_location_name
    ,`LAT` as s_latitude
    ,`LON` as s_longitude
+  ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
 from patients p
+union 
+   select distinct
+    sha1(coalesce(`ADDRESS`, '') || coalesce(`CITY`,'') || coalesce(`STATE`,'') || coalesce(`ZIP`, '')) as k_location
+   ,`ADDRESS` as s_address_1
+   ,cast(NULL as STRING) as s_address_2
+   ,`CITY` as s_city
+   ,`STATE` as s_state
+   ,`ZIP` as s_zip
+   ,null as s_county
+   ,'U.S.A.' as s_country
+   ,cast(NULL as STRING) as s_location_name
+   ,`LAT` as s_latitude
+   ,`LON` as s_longitude
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
+from organizations o    
     """
 
     source_location_sdf = distinct_and_add_row_id(spark.sql(sql_source_location))
@@ -80,6 +99,7 @@ from patients p
     race_mapping_sdf = load_local_csv_file(spark, mappings_p / "mappings/race.csv", table_name="race_mapping")
     ethnicity_mapping_sdf = load_local_csv_file(spark, mappings_p / "mappings/ethnicity.csv", table_name="ethnicity_mapping")
     gender_mapping_sdf = load_local_csv_file(spark, mappings_p / "mappings/gender.csv", table_name="gender_mapping")
+    specialty_mapping_sdf = load_local_csv_file(spark, mappings_p / "mappings/specialty.csv", table_name="specialty_mapping")
 
     sql_source_person = """
     select
@@ -98,6 +118,10 @@ from patients p
    ,cast(NULL as STRING) as m_death_source_code
    ,cast(NULL as STRING) as m_death_source_code_type
    ,cast(NULL as STRING) as m_death_source_code_type_oid
+   ,cast(NULL as STRING) as s_death_source
+   ,cast(NULL as STRING) as s_death_source_code
+   ,cast(NULL as STRING) as s_death_source_code_type
+   ,cast(NULL as STRING) as s_death_source_code_type_oid
    ,p.`RACE` as s_race --Source race (Black, white, etc) description
    ,cast(NULL as STRING) as s_race_code --Source race code
    ,cast(NULL as STRING) as s_race_code_type --Source race code type (human readable & OPTIONAL)
@@ -111,12 +135,12 @@ from patients p
    ,cast(NULL as STRING) as s_ethnicity_code_type --Source gender code type (human readable & OPTIONAL)
    ,cast(NULL as STRING) as s_ethnicity_code_type_oid --Source ethnicity code type specified by OID (used in OHDSI mapping)
    ,em.m_ethnicity
-   ,em.m_ethnicity_code --See: https://athena.ohdsi.org/search-terms/terms?domain=Ethnicity&standardConcept=Standard&page=1&pageSize=15&query=
+   ,em.m_ethnicity_code --See: https/athena.ohdsi.org/search-terms/terms?domain=Ethnicity&standardConcept=Standard&page=1&pageSize=15&query=
    ,em.m_ethnicity_code_type
    ,em.m_ethnicity_code_type_oid --Use 'ohdsi.ethnicity' for standard OHDSI ethnicity codes
    ,sha1(coalesce(`ADDRESS`, '') || coalesce(`CITY`,'') || coalesce(`STATE`,'') || coalesce(`ZIP`, '')) as k_location --Key value to location in source_location table
    ,cast(NULL as STRING) as i_exclude --Value of 1 instructs the mapper to skip the row
-   ,cast(NULL as STRING) as s_id --Row source identifier
+   ,p.`Id` as s_id --Row source identifier
    ,'synthea' as s_source_system --Source system row was extracted from
    ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
 from patients p
@@ -130,7 +154,12 @@ from patients p
 
     source_care_site_sql = """select distinct 
     `Id` as k_care_site
-   ,`NAME` as s_care_site_name from organizations"""
+   ,`NAME` as s_care_site_name 
+   ,sha1(coalesce(`ADDRESS`, '') || coalesce(`CITY`,'') || coalesce(`STATE`,'') || coalesce(`ZIP`, '')) as k_location
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from    
+    from organizations
+                           """
 
     source_care_site_sdf = distinct_and_add_row_id(spark.sql(source_care_site_sql))
     prepared_source_dict["source_care_site"], _ = write_parquet_file_and_reload(spark, source_care_site_sdf, "source_care_site",
@@ -141,7 +170,30 @@ from patients p
     `Id` as k_provider
    ,`NAME` as s_provider_name
    ,cast(NULL as STRING) as s_npi
-from providers
+   ,cast(NULL as STRING) as s_dea_number
+   ,cast(NULL as TIMESTAMP) as s_birth_datetime
+   ,sm.s_specialty
+   ,cast(NULL as STRING) as s_specialty_code
+   ,cast(NULL as STRING) as s_specialty_code_type
+   ,cast(NULL as STRING) as s_specialty_code_type_oid
+   ,sm.m_specialty
+   ,sm.m_specialty_code
+   ,sm.m_specialty_code_type
+   ,sm.m_specialty_code_type_oid
+   ,gm.s_gender
+   ,cast(NULL as STRING) as s_gender_code
+   ,cast(NULL as STRING) as s_gender_code_type
+   ,cast(NULL as STRING) as s_gender_code_type_oid
+   ,gm.m_gender
+   ,gm.m_gender_code
+   ,gm.m_gender_code_type
+   ,gm.m_gender_code_type_oid
+   ,`ORGANIZATION` as k_care_site
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from     
+from providers p 
+        left outer join specialty_mapping sm on p.`SPECIALITY` = sm.s_specialty
+        left outer join gender_mapping gm on p.`GENDER` = gm.s_gender
     """
 
     source_provider_sdf = distinct_and_add_row_id(spark.sql(source_provider_sql))
@@ -228,8 +280,9 @@ left outer join visit_type_mapping vtm on vtm.s_visit_type = e.`ENCOUNTERCLASS`
     payer_map_sdf = load_local_csv_file(spark, mappings_p / "mappings/payer.csv", "payer_map")
 
     source_payer_sql = """
-    select
-    `PATIENT` as s_person_id --Source identifier for patient or person
+    select uuid()
+     as s_id
+    ,`PATIENT` as s_person_id --Source identifier for patient or person
    ,cast(`START_DATE` as timestamp) as s_payer_start_datetime --The date the plan's coverage started
    ,cast(`END_DATE` as timestamp) as s_payer_end_datetime --The date the plan's contribution ended
    ,`NAME` as s_payer --The name of the payer
@@ -249,6 +302,8 @@ left outer join visit_type_mapping vtm on vtm.s_visit_type = e.`ENCOUNTERCLASS`
    ,cast(NULL as STRING) as m_plan_code_type
    ,cast(NULL as STRING) as m_plan_code_type_oid
    ,cast(NULL as STRING) as s_contributor
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from     
 from payer_transitions pt 
     join payers p on pt.`PAYER` = p.`Id`
     join payer_map pm on pm.s_payer = p.`NAME`
@@ -260,6 +315,35 @@ from payer_transitions pt
                                                                                 "source_payer",
                                                                                 config[
                                                                                     "prepared_source_output_location"])
+
+    source_payer_sdf.createOrReplaceTempView("source_payer")
+
+    # Added for testing the generation of fact_relationship to source_relationship table
+    source_payer_encounter_relationship_sql = """
+    select
+    s_encounter_id || '||' || se.s_id  as s_id --Row source identifier
+   ,'payer' as s_relationship --The relationship type
+   ,'4001000175104' as s_relationship_code --The code of the relationship
+   ,'SNOMED' as s_relationship_code_type --The code type of the relationship
+   ,'2.16.840.1.113883.6.96' as s_relationship_code_type_oid --The code type OID
+   ,'source_payer' as s_target_from_table_name --The source table name to target
+   ,'s_id' as s_target_from_table_field --The table field of the source table name to target
+   ,sp.s_id as s_target_from_value --The field value in the source table to target
+   ,'source_encounter' as s_target_to_table_name
+   ,'s_encounter_id' as s_target_to_table_field
+   ,s_encounter_id as s_target_to_value
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
+   ,cast(NULL as STRING) as i_exclude
+from source_payer sp join source_encounter se on sp.s_person_id = se.s_person_id
+        and coalesce(se.s_visit_end_datetime, se.s_visit_start_datetime) between s_payer_start_datetime and s_payer_end_datetime 
+    """
+
+    source_payer_encounter_relationship_sdf = distinct_and_add_row_id(spark.sql(source_payer_encounter_relationship_sql))
+
+    prepared_source_dict["source_relationship"], _ = write_parquet_file_and_reload(spark, source_payer_encounter_relationship_sdf,
+                                                                            "source_relationship",
+                                                                            config["prepared_source_output_location"])
 
     source_condition_sql_1 = """
     select
@@ -321,7 +405,6 @@ from conditions
    ,'synthea' as s_source_system --Source system row was extracted from
    ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
 from encounters where REASONCODE is not NULL
-    
     """
 
     source_condition_sql = source_condition_sql_1 + "\nunion\n" + source_condition_sql_2
@@ -333,7 +416,7 @@ from encounters where REASONCODE is not NULL
                                                                                 config[
                                                                                     "prepared_source_output_location"])
 
-    source_procedure_sql = """
+    source_procedure_sql_1 = """
     select
     `PATIENT` as s_person_id --Source identifier for patient or person
    ,`ENCOUNTER` as s_encounter_id --Source identifier for encounter or visit
@@ -360,13 +443,46 @@ from encounters where REASONCODE is not NULL
 from procedures
     """
 
+    # Imaging studies: DICOM-derived rows, one per acquired series, each carrying the
+    # SNOMED procedure code for the imaging exam performed (e.g., "CT of chest w/o contrast").
+    # Only a single DATE is available (no separate start/stop), so it fills both procedure
+    # start and end.
+    source_procedure_sql_2 = """
+    select
+    `PATIENT` as s_person_id --Source identifier for patient or person
+   ,`ENCOUNTER` as s_encounter_id --Source identifier for encounter or visit
+   ,`DATE` as s_start_procedure_datetime
+   ,`DATE` as s_end_procedure_datetime
+   ,`PROCEDURE_CODE` as s_procedure_code
+   ,'SNOMED' as s_procedure_code_type
+   ,'2.16.840.1.113883.6.96' as s_procedure_code_type_oid
+   , 'EHR' as m_procedure_type
+   ,'OMOP4976890' as m_procedure_type_code
+   ,'Type' as m_procedure_type_code_type
+   ,'ohdsi.type_concept' as m_procedure_type_code_type_oid
+   ,cast(NULL as STRING) as s_sequence_id
+   ,cast(NULL as STRING) as s_modifier
+   ,cast(NULL as STRING) as s_modifier_code
+   ,cast(NULL as STRING) as s_modifier_code_type
+   ,cast(NULL as STRING) as s_modifier_code_type_oid
+   ,cast(NULL as STRING) as s_quantity
+   ,cast(NULL as STRING) as k_provider
+   ,cast(NULL as STRING) as i_exclude --Value of 1 instructs the mapper to skip the row
+   ,cast(NULL as STRING) as s_id --Row source identifier
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
+from imaging_studies
+    """
+
+    source_procedure_sql = source_procedure_sql_1 + "\nunion\n" + source_procedure_sql_2
+
     source_procedure_sdf = distinct_and_add_row_id(spark.sql(source_procedure_sql))
 
     prepared_source_dict["source_procedure"], _ = write_parquet_file_and_reload(spark, source_procedure_sdf,
                                                                                 "source_procedure",
                                                                                 config[
                                                                                     "prepared_source_output_location"])
-    source_device_sql = """
+    source_device_sql_1 = """
     select
     `PATIENT` as s_person_id --Source identifier for patient or person
    ,`ENCOUNTER` as s_encounter_id --Source identifier for encounter or visit
@@ -385,12 +501,50 @@ from procedures
    ,'OMOP4976890' as m_device_type_code
    ,'Type' as m_device_type_code_type
    ,'ohdsi.type_concept' as m_device_type_code_type_oid
+   ,cast(NULL as STRING) as k_provider
    ,'synthea' as s_source_system
    ,cast(NULL as STRING) as m_source_system
    ,cast(NULL as STRING) as i_exclude
    ,cast(NULL as STRING) as s_id
 from devices
     """
+
+    # Supplies: consumables/physical objects used during an encounter (e.g., dental floss,
+    # dressings, catheters). Coded with the same SNOMED "Physical Object" vocabulary as
+    # devices.csv, so they union into the same source_device table. Only a single DATE is
+    # available (no start/stop), so it fills both device start and end. QUANTITY has no
+    # home in SourceDeviceObject and is dropped. Codes that resolve to a standard concept
+    # outside the Device domain (e.g., a dose-form/drug code) are filtered out downstream
+    # by the domain="Device" restriction in map_prepared_source_to_ohdsi_cdm.py, same as
+    # any other source_device row.
+    source_device_sql_2 = """
+    select
+    `PATIENT` as s_person_id --Source identifier for patient or person
+   ,`ENCOUNTER` as s_encounter_id --Source identifier for encounter or visit
+   ,`DATE` as s_start_device_datetime
+   ,`DATE` as s_end_device_datetime
+   ,`DESCRIPTION` as s_device
+   ,`CODE` as s_device_code
+   ,'SNOMED' as s_device_code_type
+   ,'2.16.840.1.113883.6.96' as s_device_code_type_oid
+   ,cast(NULL as STRING) as m_device
+   ,cast(NULL as STRING) as m_device_code
+   ,cast(NULL as STRING) as m_device_code_type
+   ,cast(NULL as STRING) as m_device_code_type_oid
+   ,cast(NULL as STRING) as s_unique_device_identifier --A unique identifier for the device exposed to
+   ,'EHR' as m_device_type
+   ,'OMOP4976890' as m_device_type_code
+   ,'Type' as m_device_type_code_type
+   ,'ohdsi.type_concept' as m_device_type_code_type_oid
+   ,cast(NULL as STRING) as k_provider
+   ,'synthea' as s_source_system
+   ,cast(NULL as STRING) as m_source_system
+   ,cast(NULL as STRING) as i_exclude
+   ,cast(NULL as STRING) as s_id
+from supplies
+    """
+
+    source_device_sql = source_device_sql_1 + "\nunion\n" + source_device_sql_2
 
     source_device_sdf = distinct_and_add_row_id(spark.sql(source_device_sql))
 
@@ -442,6 +596,8 @@ from devices
    ,cast(NULL as STRING) as s_drug_type_code
    ,cast(NULL as STRING) as s_drug_type_code_type
    ,cast(NULL as STRING) as s_drug_type_code_type_oid
+   ,cast(NULL as STRING) as s_patient_instructions
+   ,cast(NULL as STRING) as s_detail_line
    ,'EHR' as m_drug_type
    ,'OMOP4976890' as m_drug_type_code
    ,'Type' as m_drug_type_code_type
@@ -497,6 +653,8 @@ from medications
        ,cast(NULL as STRING) as s_drug_type_code
        ,cast(NULL as STRING) as s_drug_type_code_type
        ,cast(NULL as STRING) as s_drug_type_code_type_oid
+       ,cast(NULL as STRING) as s_patient_instructions
+       ,cast(NULL as STRING) as s_detail_line
        ,'EHR' as m_drug_type
        ,'OMOP4976890' as m_drug_type_code
        ,'Type' as m_drug_type_code_type
@@ -518,7 +676,7 @@ from medications
 
     result_code_mapping_sdf = load_local_csv_file(spark, mappings_p / "mappings/result_code.csv", table_name="result_code_mapping")
 
-    source_result_sql = """
+    source_result_sql_1 = """
     select
     `PATIENT` as s_person_id --Source identifier for patient or person
    ,`ENCOUNTER` as s_encounter_id --Source identifier for encounter or visit
@@ -545,11 +703,14 @@ from medications
    ,`UNITS` as s_result_unit_code
    ,'UCUM' as s_result_unit_code_type
    ,'2.16.840.1.113883.4.642.3.912' as s_result_unit_code_type_oid
+   ,cast(NULL as STRING) as m_result_unit
    ,cast(NULL as STRING) as m_result_unit_code
    ,cast(NULL as STRING) as m_result_unit_code_type
    ,cast(NULL as STRING) as m_result_unit_code_type_oid
    ,cast(NULL as STRING) as s_result_numeric_lower
    ,cast(NULL as STRING) as s_result_numeric_upper
+   ,cast(NULL as STRING) as m_result_numeric_lower
+   ,cast(NULL as STRING) as m_result_numeric_upper
    ,cast(NULL as STRING) as s_operator
    ,cast(NULL as STRING) as m_operator
    ,cast(NULL as STRING) as m_operator_code
@@ -561,10 +722,72 @@ from medications
    ,'ohdsi.type_concept' as m_source_code_type_oid
    ,cast(NULL as STRING) as i_exclude --Value of 1 instructs the mapper to skip the row
    ,cast(NULL as STRING) as s_id --Row source identifier
-   ,'sythea' as s_source_system --Source system row was extracted from
+   ,'synthea' as s_source_system --Source system row was extracted from
    ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
 from observations o left outer join result_code_mapping rcm on o.`VALUE` = rcm.s_result_text and `TYPE` = 'text'
     """
+
+    # Allergies/intolerances: the allergen itself (CODE/DESCRIPTION, e.g., "Mold (organism)")
+    # is the finding being recorded, so it's carried as the result code/name with no
+    # separate result value column to fill -- TYPE ('allergy' vs 'intolerance') goes in
+    # s_result_text as the qualifying detail, landing in observation.value_as_string.
+    # Most allergen codes resolve to the Observation domain (verified against the loaded
+    # vocabulary), so this reaches the OHDSI observation table via source_result's existing
+    # domain-based routing, same path observations.csv rows already take. The specific
+    # REACTION1/2, DESCRIPTION1/2, and SEVERITY1/2 columns (largely Condition-domain
+    # findings, not Observation) have no home in SourceResultObject and are dropped.
+    source_result_sql_2 = """
+    select
+    `PATIENT` as s_person_id --Source identifier for patient or person
+   ,`ENCOUNTER` as s_encounter_id --Source identifier for encounter or visit
+   ,`START` as s_obtained_datetime
+   ,`DESCRIPTION` as s_name
+   ,`CODE` as s_code
+   ,'SNOMED' as s_code_type
+   ,'2.16.840.1.113883.6.96' as s_code_type_oid
+   ,cast(NULL as STRING) as m_code
+   ,cast(NULL as STRING) as m_code_type
+   ,cast(NULL as STRING) as m_code_type_oid
+   ,`TYPE` as s_result_text
+   ,cast(NULL as STRING) as m_result_text
+   ,cast(NULL as STRING) as s_result_numeric
+   ,cast(NULL as STRING) as m_result_numeric
+   ,cast(NULL as STRING) as s_result_datetime
+   ,cast(NULL as STRING) as s_result_code
+   ,cast(NULL as STRING) as s_result_code_type
+   ,cast(NULL as STRING) as s_result_code_type_oid
+   ,cast(NULL as STRING) as m_result_code
+   ,cast(NULL as STRING) as m_result_code_type
+   ,cast(NULL as STRING) as m_result_code_type_oid
+   ,cast(NULL as STRING) as s_result_unit
+   ,cast(NULL as STRING) as s_result_unit_code
+   ,cast(NULL as STRING) as s_result_unit_code_type
+   ,cast(NULL as STRING) as s_result_unit_code_type_oid
+   ,cast(NULL as STRING) as m_result_unit
+   ,cast(NULL as STRING) as m_result_unit_code
+   ,cast(NULL as STRING) as m_result_unit_code_type
+   ,cast(NULL as STRING) as m_result_unit_code_type_oid
+   ,cast(NULL as STRING) as s_result_numeric_lower
+   ,cast(NULL as STRING) as s_result_numeric_upper
+   ,cast(NULL as STRING) as m_result_numeric_lower
+   ,cast(NULL as STRING) as m_result_numeric_upper
+   ,cast(NULL as STRING) as s_operator
+   ,cast(NULL as STRING) as m_operator
+   ,cast(NULL as STRING) as m_operator_code
+   ,cast(NULL as STRING) as m_operator_code_type
+   ,cast(NULL as STRING) as m_operator_code_type_oid
+   ,'EHR' as s_source
+   ,'OMOP4976890' as m_source_code
+   ,'Type' as m_source_code_type
+   ,'ohdsi.type_concept' as m_source_code_type_oid
+   ,cast(NULL as STRING) as i_exclude --Value of 1 instructs the mapper to skip the row
+   ,cast(NULL as STRING) as s_id --Row source identifier
+   ,'synthea' as s_source_system --Source system row was extracted from
+   ,cast(NULL as STRING) as m_source_system --Mapped source system the row was extracted from
+from allergies
+    """
+
+    source_result_sql = source_result_sql_1 + "\nunion\n" + source_result_sql_2
 
     source_result_sdf = distinct_and_add_row_id(spark.sql(source_result_sql))
 
@@ -607,7 +830,7 @@ from observations o left outer join result_code_mapping rcm on o.`VALUE` = rcm.s
 
 if __name__ == "__main__":
 
-    arg_parse_obj = argparse.ArgumentParser(description="Convert Synthea CSV files to Prepared Source Format (PSF)")
+    arg_parse_obj = argparse.ArgumentParser(description="Convert Synthea CSV files to Prepared Source Format (PSF) in Parquet Format")
     arg_parse_obj.add_argument("-c", "--config-json", dest="config_json", default="./config.json",
                                help="JSON configuration file")
 

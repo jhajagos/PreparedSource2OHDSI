@@ -73,7 +73,7 @@ def main(schema_dict, outfile_name, schema_name="dbo", transfer_table_prefix="tr
 
         if truncate_table:
             tn, _ = get_table(schema_dict, table, dialect)
-            sql_string += f"truncate table {en(sn)}.{en(tn)};\n"
+            sql_string += f"truncate table {en(sn)}.{en(tn)} cascade;\n"
 
     for table in table_order:
 
@@ -185,13 +185,16 @@ if __name__ == "__main__":
         "provider_id",
         "payer_plan_period_id",
         "location_id",
-        "subject_id"
+        "subject_id",
+        "fact_id_1",
+        "fact_id_2"
     ]
 
     columns_to_expand = ["value_source_value", "zip", "state", "ethnicity_source_value", "race_source_value",
                          "discharged_to_source_value", "admitted_from_source_value", "condition_status_source_value",
                          "drug_source_value", "payer_source_value", "address_1", "address_2", "country_source_value",
-                         "county"
+                         "county", "admitted_from_source_value", "discharged_to_source_value", "visit_source_value",
+                         "stop_reason"
                          ]
 
     table_order = ["domain", "concept_class", "concept", "vocabulary", "concept_ancestor",
@@ -200,7 +203,7 @@ if __name__ == "__main__":
                    "care_site", "provider", "person", "death", "observation_period", "visit_occurrence", "visit_detail",
                    "condition_occurrence", "procedure_occurrence",
                    "measurement", "observation", "drug_exposure", "device_exposure",
-                   "payer_plan_period"
+                   "payer_plan_period", "fact_relationship"
                    ]
 
     concept_tables = [

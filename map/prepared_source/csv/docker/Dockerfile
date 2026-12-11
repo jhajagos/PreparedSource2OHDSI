@@ -5,21 +5,24 @@ RUN apt install default-jdk -y
 
 # Setup Python Environment for running PySpark
 RUN apt install wget -y
-RUN wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-RUN chmod u+x Miniconda3-latest-Linux-x86_64.sh
+# Pick the installer matching the build architecture (x86_64 or aarch64)
+RUN wget -O Miniconda3-latest-Linux.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-$(uname -m).sh
+RUN chmod u+x Miniconda3-latest-Linux.sh
 
-RUN ./Miniconda3-latest-Linux-x86_64.sh -b
+RUN ./Miniconda3-latest-Linux.sh -b
 
 # Setup Python
-
-RUN /root/miniconda3/bin/conda create --name PySpark python=3.10 pandas
-RUN /root/miniconda3/bin/conda init && bash ~/.bashrc && . ~/.bashrc
-
 ENV conda /root/miniconda3/bin/conda
 ENV bashrc /root/.bashrc
 
-RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.5
+RUN $conda tos accept --override-channels --channel  https://repo.anaconda.com/pkgs/main
+RUN $conda tos accept --override-channels --channel  https://repo.anaconda.com/pkgs/r
 
+
+RUN /root/miniconda3/bin/conda create --name PySpark python=3.12 pandas
+RUN /root/miniconda3/bin/conda init && bash ~/.bashrc && . ~/.bashrc
+
+RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.9
 
 RUN mkdir /root/github/
 RUN apt install git -y
@@ -29,7 +32,7 @@ RUN cd ~/github/ && git clone  https://github.com/jhajagos/PreparedSource2OHDSI.
 RUN $conda init && . $bashrc && conda activate PySpark && pip install build
 RUN $conda init && . $bashrc && conda activate PySpark && cd ~/github/PreparedSource2OHDSI/ &&  python -m build --wheel
 RUN $conda init && . $bashrc && conda activate PySpark && cd ~/github/PreparedSource2OHDSI/dist/ \
-    && pip install preparedsource2ohdsi-0.1.3-py3-none-any.whl # Change for new version
+    && pip install preparedsource2ohdsi-0.1.13-py3-none-any.whl # Change for new version
 
 RUN $conda init && . $bashrc && conda activate PySpark && conda install ipython
 
@@ -96,7 +99,6 @@ RUN chmod u+x /root/scripts/mssql/stage_tables_excluding_concepts_into_rdbms.sh
 COPY ./mssql/stage_tables_into_rdbms.sh /root/scripts/mssql/
 RUN chmod u+x /root/scripts/mssql/stage_tables_into_rdbms.sh
 
-
 COPY ./psql/stage_tables_excluding_concepts_into_rdbms.sh /root/scripts/psql/
 RUN chmod u+x /root/scripts/mssql/stage_tables_excluding_concepts_into_rdbms.sh
 
@@ -112,3 +114,8 @@ COPY .setup_environment /root/scripts
 RUN chmod u+x /root/scripts/.setup_environment
 
 RUN mkdir /data/prepared_source/parquet
+RUN mkdir /data/input/
+RUN mkdir /data/ohdsi/stats/
+
+RUN $conda init && . $bashrc && conda activate PySpark && pip install pypdf
+
