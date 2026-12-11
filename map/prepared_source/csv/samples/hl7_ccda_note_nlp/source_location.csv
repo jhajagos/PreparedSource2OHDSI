@@ -1,0 +1,3 @@
+k_location,s_address_1,s_address_2,s_city,s_state,s_zip,s_county,s_country,s_location_name,s_latitude,s_longitude,s_geocoding_type,s_source_system,m_source_system,i_exclude,i_exclude_reason
+c-cda:location:Good Health Clinic,17 Daws Rd.,,Blue Bell,MA,02368,,US,Good Health Clinic,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda:location:Good Health Urgent Care,1007 Health Drive,,Portland,OR,99123,,US,Good Health Urgent Care,,,,c-cda/isabella_jones/CCD_1.xml,,,

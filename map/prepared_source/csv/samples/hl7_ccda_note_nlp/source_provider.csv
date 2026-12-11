@@ -1,0 +1,3 @@
+k_provider,s_provider_name,s_npi,s_dea_number,s_specialty,s_specialty_code,s_specialty_code_type,s_specialty_code_type_oid,m_specialty,m_specialty_code,m_specialty_code_type,m_specialty_code_type_oid,s_birth_datetime,s_gender,s_gender_code,s_gender_code_type,s_gender_code_type_oid,m_gender,m_gender_code,m_gender_code_type,m_gender_code_type_oid,k_care_site,s_source_system,m_source_system,i_exclude,i_exclude_reason
+c-cda:provider:name:Amanda_Assigned,Amanda Assigned,,,,,,,,,,,,,,,,,,,,,c-cda/eve_betterhalf/Transfer_Summary.xml,,,
+c-cda:provider:npi:333444555,,333444555,,,,,,,,,,,,,,,,,,,,c-cda/isabella_jones/CCD_1.xml,,,

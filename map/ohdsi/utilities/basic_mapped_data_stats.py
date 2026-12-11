@@ -66,6 +66,38 @@ def main(spark, tbs, extended_queries, output_csv_files, output_base_directory):
 
                           "note_concepts_count": "select count(*) as n_r, count(distinct person_id) as n, note_class_concept_id, c1.concept_name from note n join concept c1 on n.note_class_concept_id = c1.concept_id group by note_class_concept_id, c1.concept_name order by count(*) desc",
 
+                          # note_nlp has no person_id: annotations are attributed to a person through their note
+                          "count_note_nlp": "with pc as (select count(distinct person_id) as p_n from person), "
+                                            "nlp as (select a.*, n.person_id from note_nlp a left outer join note n on a.note_id = n.note_id), "
+                                            "per_person as (select person_id, count(*) as n_r_person from nlp where person_id is not null group by person_id) "
+                                            "select t.*, pp.*, pc.* from pc cross join "
+                                            "(select count(distinct person_id) as n, count(distinct note_id) as n_notes, count(*) as n_r, "
+                                            "count(distinct case when note_nlp_concept_id > 0 then note_nlp_concept_id end) as n_note_nlp_concept_id, "
+                                            "coalesce(sum(case when note_nlp_concept_id is null or note_nlp_concept_id = 0 then 1 else 0 end), 0) as n_r_unmapped, "
+                                            "coalesce(sum(case when person_id is null then 1 else 0 end), 0) as n_r_without_note, "
+                                            "(select count(*) from note) as n_notes_total from nlp) t cross join "
+                                            "(select min(n_r_person) as min_per_person, percentile(n_r_person, 0.25) as p25_per_person, "
+                                            "percentile(n_r_person, 0.5) as p50_per_person, percentile(n_r_person, 0.75) as p75_per_person, "
+                                            "max(n_r_person) as max_per_person, avg(n_r_person) as mean_per_person from per_person) pp",
+
+                          "note_nlp_per_person": "with per_person as (select n.person_id, count(*) as n_r_person from note_nlp a join note n on a.note_id = n.note_id group by n.person_id) "
+                                                 "select count(*) as n, sum(n_r_person) as n_r, bucket_order, bucket from "
+                                                 "(select n_r_person, case when n_r_person = 1 then 1 when n_r_person <= 5 then 2 when n_r_person <= 10 then 3 "
+                                                 "when n_r_person <= 25 then 4 when n_r_person <= 50 then 5 when n_r_person <= 100 then 6 else 7 end as bucket_order, "
+                                                 "case when n_r_person = 1 then '1' when n_r_person <= 5 then '2-5' when n_r_person <= 10 then '6-10' "
+                                                 "when n_r_person <= 25 then '11-25' when n_r_person <= 50 then '26-50' when n_r_person <= 100 then '51-100' else '>100' end as bucket "
+                                                 "from per_person) t group by bucket_order, bucket order by bucket_order",
+
+                          "note_nlp_concepts_count": "select count(*) as n_r, count(distinct n.person_id) as n, count(distinct a.note_id) as n_notes, a.note_nlp_concept_id, c.concept_name, c.domain_id, "
+                                                     "sum(case when a.term_exists = 'N' then 1 else 0 end) as n_r_absent, "
+                                                     "sum(case when a.term_temporal = 'past' then 1 else 0 end) as n_r_past "
+                                                     "from note_nlp a join note n on a.note_id = n.note_id left outer join concept c on c.concept_id = a.note_nlp_concept_id "
+                                                     "group by a.note_nlp_concept_id, c.concept_name, c.domain_id order by count(distinct n.person_id) desc, count(*) desc",
+
+                          "note_nlp_term_counts": "select count(*) as n_r, count(distinct n.person_id) as n, a.term_exists, a.term_temporal, a.term_modifiers, a.nlp_system "
+                                                  "from note_nlp a join note n on a.note_id = n.note_id "
+                                                  "group by a.term_exists, a.term_temporal, a.term_modifiers, a.nlp_system order by count(*) desc",
+
                           "locations_count": "select count(*) as n_r, count(distinct location_id)  as n_location_id from location",
 
                           "provider_count": "select count(*) as n_r, count(distinct provider_id) as n_provider_id from provider",

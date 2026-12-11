@@ -2,3 +2,5 @@
 build/
 dist/
 src/preparedsource2ohdsi.egg-info/
+__pycache__/
+*.pyc
