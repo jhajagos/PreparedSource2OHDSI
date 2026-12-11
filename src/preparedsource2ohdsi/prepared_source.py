@@ -726,7 +726,7 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "s_term_exists",
                 "s_term_temporal", "s_term_temporal_code", "s_term_temporal_code_type", "s_term_temporal_code_type_oid",
                 "s_term_modifiers", "s_term_modifiers_code", "s_term_modifiers_code_type", "s_term_modifiers_code_type_oid",
-                "s_nlp_datetime",
+                "s_nlp_system", "s_nlp_datetime",
                 ]
 
     def _meta_data(self):
@@ -739,7 +739,8 @@ class SourceNoteNLPObject(PreparedSourceObject):
                 "s_note_nlp_code": "The standardized term matched code in the note",
                 "m_note_nlp_code": "The code when it was changed during ingestion (e.g. an inactive or local code replaced); empty when s_note_nlp_code was kept as is",
                 "s_snippet": "The snippet of the note",
-                "s_term_temporal": "the extracted fact is present or just in the past"
+                "s_term_temporal": "the extracted fact is present or just in the past",
+                "s_nlp_system": "The name and version of the NLP system that extracted the term"
                 }
 
 class SourceRelationshipObject(PreparedSourceObject):

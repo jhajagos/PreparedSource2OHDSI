@@ -41,6 +41,9 @@ mapping carries every field through, not to measure NLP accuracy.
   SNOMED CT clinical findings, disorders and procedures (Athena vocabulary v5.0 29-AUG-26). The longest
   match wins; ordinary words that are also SNOMED names ("normal", "plan", "diet", ...) are skipped.
 
+`s_nlp_system` names the source: `C-CDA originalText reference` for `ref:` rows and
+`build_note_nlp_samples.py SNOMED dictionary match` for `dict:` rows.
+
 `s_offset` is the 0-based character offset of the term in `s_note_text`, so
 `s_note_text[s_offset:s_offset + len(s_lexical_variant)] == s_lexical_variant`. `s_snippet` is up to 60
 characters either side.

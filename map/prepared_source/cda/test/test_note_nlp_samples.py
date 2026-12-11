@@ -10,7 +10,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 import preparedsource2ohdsi.prepared_source as ps
-from ..build_note_nlp_samples import flatten_section_text, preceding_sentence_tokens, context
+from ..build_note_nlp_samples import flatten_section_text, preceding_sentence_tokens, context, NLP_SYSTEMS
 
 SAMPLE_DIRECTORY = pathlib.Path(os.path.abspath(__file__)).parents[2] / "csv" / "samples" / "hl7_ccda_note_nlp"
 SNOMED_OID = "2.16.840.1.113883.6.96"
@@ -55,6 +55,7 @@ class TestNoteNLPSample(unittest.TestCase):
                 self.assertIn(row["s_term_exists"], ("Y", "N"))
                 self.assertIn(row["s_term_temporal"], ("past", "present"))
                 self.assertIn(row["s_id"].split(":", 1)[0], ("ref", "dict"))
+                self.assertEqual(row["s_nlp_system"], NLP_SYSTEMS[row["s_id"].split(":", 1)[0]])
 
     def test_notes_link_to_people_and_encounters_in_the_sample(self):
         _, people = read_csv("source_person")

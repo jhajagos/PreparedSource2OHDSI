@@ -20,7 +20,7 @@ The input is a set of HL7 C-CDA example documents (CC0), one directory per patie
    history sections or after "history of", otherwise "present"; and term_modifiers notes
    "experiencer=family" in the family history section.
 
-The s_id of an annotation starts with "ref:" or "dict:" to record which source it came from.
+The s_id of an annotation starts with "ref:" or "dict:", and s_nlp_system names the source.
 s_offset is the 0-based character offset of the term in s_note_text, and
 s_note_text[offset:offset + len(s_lexical_variant)] == s_lexical_variant.
 
@@ -49,6 +49,12 @@ import preparedsource2ohdsi.prepared_source as ps  # noqa: E402
 
 HL7 = "{urn:hl7-org:v3}"
 SNOMED_OID = "2.16.840.1.113883.6.96"
+
+# s_nlp_system for each annotation source
+NLP_SYSTEMS = {
+    "ref": "C-CDA originalText reference",
+    "dict": "build_note_nlp_samples.py SNOMED dictionary match",
+}
 LOINC_OID = "2.16.840.1.113883.6.1"
 
 BLOCK_TAGS = {"paragraph", "item", "tr", "caption", "list", "table", "thead", "tbody", "tfoot", "br", "renderMultiMedia"}
@@ -433,6 +439,7 @@ def annotate(sections, dictionary, nlp_datetime):
                 "s_term_exists": term_exists,
                 "s_term_temporal": term_temporal,
                 "s_term_modifiers": term_modifiers,
+                "s_nlp_system": NLP_SYSTEMS[source],
                 "s_nlp_datetime": nlp_datetime,
             })
             rows.append(row)
