@@ -523,6 +523,13 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
                        "concept_name", as_int(count_notes["n_r"])),
     ]
 
+    # note_nlp only when the stats run has its queries and there are annotations
+    if p("note_nlp_concepts_count").exists():
+        count_note_nlp = read_single(p("count_note_nlp"))
+        if as_int(count_note_nlp["n_r"]) > 0:
+            treemaps.append(build_treemap("note_nlp", "Note NLP", "note_nlp", read_csv(p("note_nlp_concepts_count")),
+                                          "concept_name", as_int(count_note_nlp["n_r"])))
+
     for tm in treemaps:
         computed_total = sum(it["n_r"] for it in tm["items"]) + tm["other_n_r"]
         assert computed_total == tm["total_n_r"], (
