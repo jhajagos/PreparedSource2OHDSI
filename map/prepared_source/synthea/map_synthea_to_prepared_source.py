@@ -676,6 +676,11 @@ from medications
 
     result_code_mapping_sdf = load_local_csv_file(spark, mappings_p / "mappings/result_code.csv", table_name="result_code_mapping")
 
+    # Synthea's observations.csv has no code system column. Most codes are LOINC (digits, a
+    # hyphen and a check digit, e.g., 8302-2), but a few are SNOMED observable entities (digits
+    # only, e.g., 413077008 LogMAR visual acuity), so a code of 6 to 18 digits is labelled
+    # SNOMED. Synthea's local codes (QALY, DALY, QOLS, X9999-1, 99999-1, ...) match neither
+    # vocabulary and keep the LOINC label; h_domain_fallback routes them.
     source_result_sql_1 = """
     select
     `PATIENT` as s_person_id --Source identifier for patient or person
@@ -683,8 +688,8 @@ from medications
    ,`DATE` as s_obtained_datetime
    ,`DESCRIPTION` as s_name
    ,`CODE` as s_code
-   ,'LOINC' as s_code_type
-   ,'2.16.840.1.113883.6.1' as s_code_type_oid
+   ,case when `CODE` rlike '^[0-9]{6,18}$' then 'SNOMED' else 'LOINC' end as s_code_type
+   ,case when `CODE` rlike '^[0-9]{6,18}$' then '2.16.840.1.113883.6.96' else '2.16.840.1.113883.6.1' end as s_code_type_oid
    ,cast(NULL as STRING) as m_code
    ,cast(NULL as STRING) as m_code_type
    ,cast(NULL as STRING) as m_code_type_oid
@@ -737,6 +742,9 @@ from observations o left outer join result_code_mapping rcm on o.`VALUE` = rcm.s
     # domain-based routing, same path observations.csv rows already take. The specific
     # REACTION1/2, DESCRIPTION1/2, and SEVERITY1/2 columns (largely Condition-domain
     # findings, not Observation) have no home in SourceResultObject and are dropped.
+    # Environment and food allergens are SNOMED codes, but medication allergens are RxNorm
+    # ingredients (e.g., 1191 Aspirin); allergies.csv has a SYSTEM column, but it can be
+    # 'Unknown', so CATEGORY picks the code system.
     source_result_sql_2 = """
     select
     `PATIENT` as s_person_id --Source identifier for patient or person
@@ -744,8 +752,8 @@ from observations o left outer join result_code_mapping rcm on o.`VALUE` = rcm.s
    ,`START` as s_obtained_datetime
    ,`DESCRIPTION` as s_name
    ,`CODE` as s_code
-   ,'SNOMED' as s_code_type
-   ,'2.16.840.1.113883.6.96' as s_code_type_oid
+   ,case when `CATEGORY` = 'medication' then 'RxNorm' else 'SNOMED' end as s_code_type
+   ,case when `CATEGORY` = 'medication' then '2.16.840.1.113883.6.88' else '2.16.840.1.113883.6.96' end as s_code_type_oid
    ,cast(NULL as STRING) as m_code
    ,cast(NULL as STRING) as m_code_type
    ,cast(NULL as STRING) as m_code_type_oid
