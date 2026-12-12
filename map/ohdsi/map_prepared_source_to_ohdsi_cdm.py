@@ -2132,6 +2132,10 @@ def add_result_domain_routing(source_result_matched_sdf, default_fallback=None):
       codes in another domain. The row's standard concept is set to 0, as it is not in the table's domain; its
       source concept is kept;
     - otherwise null, and the row is not mapped.
+    A code can map to more than one standard concept, giving more than one row per source row (g_id). Rows in
+    the Measurement or Observation domain are all kept. The fallback applies only when none of a source row's
+    concepts is in either domain, and then to one row: as its standard concept is set to 0, more would be
+    duplicates (e.g., the RxNorm multiple ingredient 10831 sulfamethoxazole / trimethoprim maps to two drugs).
     """
     if default_fallback is not None and default_fallback not in RESULT_DOMAINS:
         raise ValueError(f"source_result_domain_fallback must be one of {RESULT_DOMAINS}, not '{default_fallback}'")
@@ -2144,7 +2148,14 @@ def add_result_domain_routing(source_result_matched_sdf, default_fallback=None):
 
     in_domain = F.coalesce(F.col("mapped_domain_id").isin(*RESULT_DOMAINS), F.lit(False))
 
-    sdf = source_result_matched_sdf.withColumn("g_result_domain_id",
+    source_row = Window.partitionBy("g_id")
+    sdf = source_result_matched_sdf.withColumn("g_any_in_domain", F.max(in_domain).over(source_row))
+    sdf = sdf.withColumn("g_fallback_row", F.row_number().over(
+        source_row.orderBy(F.col("g_measurement_concept_id").asc_nulls_last())))
+    sdf = sdf.filter(in_domain | (~F.col("g_any_in_domain") & (F.col("g_fallback_row") == 1)))
+    sdf = sdf.drop("g_any_in_domain", "g_fallback_row")
+
+    sdf = sdf.withColumn("g_result_domain_id",
                                                F.when(in_domain, F.col("mapped_domain_id")).otherwise(fallback))
     sdf = sdf.withColumn("g_measurement_concept_id",
                          F.when(in_domain, F.col("g_measurement_concept_id")).otherwise(F.lit(0)))
