@@ -22,7 +22,7 @@ RUN /root/miniconda3/bin/conda create --name PySpark python=3.10 pandas
 RUN /root/miniconda3/bin/conda init && bash ~/.bashrc && . ~/.bashrc
 
 
-RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.6
+RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.10
 
 # Get the latest Synthea Commandline tool
 RUN mkdir /root/synthea/
@@ -37,7 +37,7 @@ RUN cd ~/github/ && git clone  https://github.com/jhajagos/PreparedSource2OHDSI.
 RUN $conda init && . $bashrc && conda activate PySpark && pip install build
 RUN $conda init && . $bashrc && conda activate PySpark && cd ~/github/PreparedSource2OHDSI/ && python -m build --wheel
 RUN $conda init && . $bashrc && conda activate PySpark && cd ~/github/PreparedSource2OHDSI/dist/ \
-    && pip install preparedsource2ohdsi-0.1.13-py3-none-any.whl # Change for new version
+    && pip install preparedsource2ohdsi-*-py3-none-any.whl
 
 RUN $conda init && . $bashrc && conda activate PySpark && conda install ipython
 
