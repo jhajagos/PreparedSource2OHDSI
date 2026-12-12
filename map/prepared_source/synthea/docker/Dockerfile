@@ -22,7 +22,7 @@ RUN /root/miniconda3/bin/conda create --name PySpark python=3.10 pandas
 RUN /root/miniconda3/bin/conda init && bash ~/.bashrc && . ~/.bashrc
 
 
-RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.6
+RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.10
 
 # Get the latest Synthea Commandline tool
 RUN mkdir /root/synthea/

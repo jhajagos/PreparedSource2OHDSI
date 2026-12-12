@@ -22,7 +22,7 @@ RUN $conda tos accept --override-channels --channel  https://repo.anaconda.com/p
 RUN /root/miniconda3/bin/conda create --name PySpark python=3.12 pandas
 RUN /root/miniconda3/bin/conda init && bash ~/.bashrc && . ~/.bashrc
 
-RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.9
+RUN $conda init && . $bashrc && conda activate PySpark && pip install pyspark==3.5.10
 
 RUN mkdir /root/github/
 RUN apt install git -y
