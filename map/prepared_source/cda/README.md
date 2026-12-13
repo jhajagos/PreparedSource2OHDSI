@@ -114,6 +114,11 @@ python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh/
 patient keeps the same identifier wherever the documents are mounted. Use a different `--salt` for each
 dataset. Identifiers made before this change hashed the path as typed, so they differ from new ones.
 
+`s_encounter_id` is a hash of `s_person_id` and the encounter's id in the document (root and extension).
+An encounter id is only unique within the system that issued it, and different patients' documents can
+carry the same one; hashing it with the person keeps their visits apart. The same encounter mentioned in
+several of one patient's documents keeps one id. The document's own id is kept in `s_id`.
+
 ### Mapping to OHDSI using the Docker container
 
 ```bash

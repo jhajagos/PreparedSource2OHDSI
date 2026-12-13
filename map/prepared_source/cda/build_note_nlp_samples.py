@@ -368,7 +368,7 @@ def build_notes(patient_directories, known_encounters):
             if encompassing is not None:
                 id_tuple = cda._encounter_id_tuple(encompassing)
                 if id_tuple:
-                    encounter_id = f"c-cda:encounter:{id_tuple[0]}:{id_tuple[1]}"
+                    encounter_id = cda.generate_encounter_identifier(s_person_id, id_tuple)
             if (s_person_id, encounter_id) not in known_encounters:
                 encounter_id = None
             for index, (section, text_element, code) in enumerate(iter_sections(root)):

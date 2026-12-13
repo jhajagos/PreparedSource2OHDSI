@@ -5,7 +5,8 @@ import shutil
 import tempfile
 import unittest
 import xml.etree.ElementTree as et
-from ..cda_to_prepared_source_fragments import (generate_patient_identifier, parse_xml_file,
+from ..cda_to_prepared_source_fragments import (generate_patient_identifier, generate_encounter_identifier,
+                                                parse_xml_file,
                                                 extract_source_medication_ccda, extract_labs_source_result_ccda,
                                                 extract_source_person_ccda, extract_vitals_source_result_ccda,
                                                 extract_problems_source_condition_ccda,
@@ -103,7 +104,9 @@ class TestPSConversion(unittest.TestCase):
         self.assertEqual(1, len(results))
         result_0 = results[0]
 
-        self.assertEqual("c-cda:encounter:2.16.840.1.113883.1.13.99999.2:162", result_0["s_encounter_id"])
+        self.assertEqual("c-cda:encounter:2.16.840.1.113883.1.13.99999.2:162", result_0["s_id"])
+        self.assertEqual(generate_encounter_identifier(self.spid, ("2.16.840.1.113883.1.13.99999.2", "162")),
+                         result_0["s_encounter_id"])
         self.assertIsNotNone(result_0["s_visit_start_datetime"])
         self.assertEqual("Inpatient", result_0["s_visit_type"])
         # code is nullFlavor="UNK" (no real ActEncounterCode) -- classified by the "inpatient" keyword
@@ -111,6 +114,14 @@ class TestPSConversion(unittest.TestCase):
         self.assertEqual("ohdsi.visit", result_0["m_visit_type_code_type_oid"])
         self.assertEqual("c-cda:care_site:Local Community Hospital Organization", result_0["k_care_site"])
         self.assertEqual("c-cda:provider:name:Dale_Owens", result_0["k_provider"])
+
+    def test_encounter_id_is_unique_per_person(self):
+        same_person = extract_source_encounter_ccda(self.d1, self.spid, self.file_name)[0]["s_encounter_id"]
+        self.assertEqual(same_person, extract_source_encounter_ccda(self.d1, self.spid, "other.xml")[0]["s_encounter_id"])
+
+        other_spid = generate_patient_identifier("samples/patient_2", salt="spectacular")
+        other_person = extract_source_encounter_ccda(self.d1, other_spid, self.file_name)[0]["s_encounter_id"]
+        self.assertNotEqual(same_person, other_person)
 
     def test_extract_source_care_site(self):
         results = extract_source_care_site_ccda(self.d1, self.file_name)

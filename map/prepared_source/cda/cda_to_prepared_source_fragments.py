@@ -448,8 +448,8 @@ def extract_source_encounter_ccda(xml_doc, source_person_id, source_cda_file_nam
             continue
 
         d = source_encounter_obj.dict_template()
-        d["s_encounter_id"] = f"c-cda:encounter:{encounter_id[0]}:{encounter_id[1]}"
-        d["s_id"] = d["s_encounter_id"]
+        d["s_encounter_id"] = generate_encounter_identifier(source_person_id, encounter_id)
+        d["s_id"] = f"c-cda:encounter:{encounter_id[0]}:{encounter_id[1]}"  # the id as the document gives it
         d["s_person_id"] = source_person_id
         d["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
 
@@ -1053,6 +1053,20 @@ def generate_patient_identifier(directory, salt):
     hashing = hashlib.blake2b(digest_size=16)
     hashing.update(to_be_hashed.encode("utf8"))
     return hashing.hexdigest()
+
+
+def generate_encounter_identifier(s_person_id, encounter_id_tuple):
+    """s_encounter_id for a C-CDA encounter: a hash of the person and the encounter's (root, extension).
+
+    The id in the document is only unique within the system that issued it, and two patients' records
+    can carry the same one, so it is hashed together with s_person_id: the same encounter mentioned in
+    several of one patient's documents keeps one id, and another patient's encounter never shares it.
+    The document's own id stays in s_id.
+    """
+    root, extension = encounter_id_tuple
+    hashing = hashlib.blake2b(digest_size=16)
+    hashing.update(f"{s_person_id}|{root}:{extension}".encode("utf8"))
+    return "c-cda:encounter:" + hashing.hexdigest()
 
 
 def create_directory(directory):

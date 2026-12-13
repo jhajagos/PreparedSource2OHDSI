@@ -138,6 +138,11 @@ class TestOneFolderPerPatient(unittest.TestCase):
         for table in ["source_encounter", "source_condition", "source_result", "source_medication"]:
             self.assertEqual(2 * len(_read_csv(one_patient_dir / (table + ".csv"))), counts[table], table)
 
+        # the same encounter in both patients' documents gets a different s_encounter_id for each
+        encounters = _read_csv(ps_dir / "source_encounter.csv")
+        self.assertEqual(1, len({e["s_id"] for e in encounters}))
+        self.assertEqual(len(encounters), len({e["s_encounter_id"] for e in encounters}))
+
         for table, key in [("source_care_site", "k_care_site"), ("source_location", "k_location"),
                            ("source_provider", "k_provider")]:
             one_patient = _read_csv(one_patient_dir / (table + ".csv"))
