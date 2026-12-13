@@ -22,3 +22,15 @@ allow the tracking of the initial data provence.
 
 A Docker biuld file is included to map Synthea data to PSF and to OHDSI; see: 
 [README.md](map%2Fprepared_source%2Fsynthea%2Fdocker%2FREADME.md).
+
+Before mapping, the PSF to OHDSI step checks the prepared source identifiers and stops, writing
+nothing to the CDM, when any of these fails:
+
+1. `s_person_id` is unique in `source_person`
+1. `s_encounter_id` is unique in `source_encounter`
+1. each `s_encounter_id` belongs to one `s_person_id`, across every prepared source table holding both
+
+Rows marked `i_exclude` and rows without an identifier are not checked. The offending rows of each check
+are written as CSV to `<ohdsi_output_location>identifier_checks/<check>.csv` on every run (empty when
+the check passes): the source rows for checks 1 and 2, and for check 3 one row per encounter, person and
+table, with the number of rows (`g_n_rows`) and of persons sharing the encounter (`g_n_persons`).
