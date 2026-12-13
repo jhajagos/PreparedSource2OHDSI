@@ -448,8 +448,8 @@ def extract_source_encounter_ccda(xml_doc, source_person_id, source_cda_file_nam
             continue
 
         d = source_encounter_obj.dict_template()
-        d["s_encounter_id"] = f"c-cda:encounter:{encounter_id[0]}:{encounter_id[1]}"
-        d["s_id"] = d["s_encounter_id"]
+        d["s_encounter_id"] = generate_encounter_identifier(source_person_id, encounter_id)
+        d["s_id"] = f"c-cda:encounter:{encounter_id[0]}:{encounter_id[1]}"  # the id as the document gives it
         d["s_person_id"] = source_person_id
         d["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
 
@@ -920,7 +920,9 @@ def extract_social_history_source_condition(xml_doc):
     pass
 
 
-def extract_source_note_ccda(xml_doc, source_person_id, source_cda_file_name):
+def extract_source_note_ccda(xml_doc, source_person_id, source_cda_file_name, files_directory=None):
+    """Notes. A note embedded as a base64 PDF is written to files_directory and its text extracted.
+    files_directory defaults to output/files next to the XML file, which needs a writable input directory."""
     # Notes
     # /ClinicalDocument/component/structuredBody/component/section/entry/act/code[@code="34109-9"][@codeSystem="2.16.840.1.113883.6.1"]/..
     find_notes_xpath = './/{urn:hl7-org:v3}structuredBody/{urn:hl7-org:v3}component/{urn:hl7-org:v3}section/{urn:hl7-org:v3}entry/{urn:hl7-org:v3}act/{urn:hl7-org:v3}code[@code="34109-9"][@codeSystem="2.16.840.1.113883.6.1"]/..'
@@ -971,11 +973,11 @@ def extract_source_note_ccda(xml_doc, source_person_id, source_cda_file_name):
 
                         directory, file_name = os.path.split(source_cda_file_name)
 
-                        files_directory = os.path.join(directory, "output", "files")
-                        if not os.path.exists(files_directory):
-                            os.mkdir(files_directory)
+                        if files_directory is None:
+                            files_directory = os.path.join(directory, "output", "files")
+                        os.makedirs(files_directory, exist_ok=True)
 
-                        binary_file_name = os.path.join(directory, "output", "files", str(i) + "_" + file_name + ".pdf")
+                        binary_file_name = os.path.join(files_directory, str(i) + "_" + file_name + ".pdf")
                         print(f"Writing '{binary_file_name}'")
                         source_note_dict["m_binary_file_name"] = clean_file_name(binary_file_name)
 
@@ -1039,12 +1041,32 @@ def extract_source_note_ccda(xml_doc, source_person_id, source_cda_file_name):
 
 
 def generate_patient_identifier(directory, salt):
-    """Salt and hash the directory for serving as a patient identifier"""
-    
-    to_be_hashed = salt + directory
+    """Salt and hash the name of the patient's directory to serve as the patient identifier.
+
+    Only the directory's own name is hashed, not the path to it, so the same patient gets the same
+    identifier wherever the documents are mounted or however the path is written
+    ("/gdrive/phr/jgh", "/data/input/jgh/" and "jgh" all give the same identifier).
+    Use a different salt for each dataset so equal folder names in two datasets do not collide.
+    """
+    folder_name = os.path.basename(os.path.normpath(os.path.abspath(directory)))
+    to_be_hashed = salt + folder_name
     hashing = hashlib.blake2b(digest_size=16)
     hashing.update(to_be_hashed.encode("utf8"))
     return hashing.hexdigest()
+
+
+def generate_encounter_identifier(s_person_id, encounter_id_tuple):
+    """s_encounter_id for a C-CDA encounter: a hash of the person and the encounter's (root, extension).
+
+    The id in the document is only unique within the system that issued it, and two patients' records
+    can carry the same one, so it is hashed together with s_person_id: the same encounter mentioned in
+    several of one patient's documents keeps one id, and another patient's encounter never shares it.
+    The document's own id stays in s_id.
+    """
+    root, extension = encounter_id_tuple
+    hashing = hashlib.blake2b(digest_size=16)
+    hashing.update(f"{s_person_id}|{root}:{extension}".encode("utf8"))
+    return "c-cda:encounter:" + hashing.hexdigest()
 
 
 def create_directory(directory):
@@ -1073,16 +1095,53 @@ def parse_xml_file(xml_file_name):
     return cda
 
 
-def main(directory, salting):
+def find_patient_directories(root_directory):
+    """The subdirectories of root_directory that hold *.xml files, one per patient, sorted by name."""
+    p_root = pathlib.Path(root_directory)
+    patient_directories = sorted(p for p in p_root.iterdir() if p.is_dir() and any(p.glob("*.xml")))
+    if any(p_root.glob("*.xml")):
+        print(f"Ignoring XML files directly in '{p_root}': with a root directory each patient's "
+              f"documents must be in their own subdirectory")
+    return patient_directories
+
+
+def main_root(root_directory, salting, output_directory=None):
+    """Convert every patient directory under root_directory: each subdirectory that holds *.xml files
+    is one patient. With output_directory each patient's output goes to
+    <output_directory>/<patient folder>/output/, so the root can be read-only; without it, to
+    <patient directory>/output/ as for a single patient."""
+    patient_directories = find_patient_directories(root_directory)
+    if not patient_directories:
+        raise ValueError(f"No patient directories with XML files found under '{root_directory}'")
+
+    if output_directory is not None and any(p.name == "output" for p in patient_directories):
+        raise ValueError("A patient directory is named 'output', which would clash with the combined "
+                         f"output under '{output_directory}'; rename it")
+
+    for patient_directory in patient_directories:
+        print(f"Patient directory: '{patient_directory}'")
+        patient_output = None if output_directory is None else pathlib.Path(output_directory) / patient_directory.name
+        main(str(patient_directory), salting, patient_output)
+
+    return patient_directories
+
+
+def main(directory, salting, output_directory=None):
+    """Convert the XML files in one patient's directory. Output (output/ps_frags, output/files with
+    any extracted PDF notes, and the manifest output/s_files_generated.json) is written under
+    output_directory when given, so the input directory can be read-only; otherwise under directory."""
 
     p_directory = pathlib.Path(directory)
     search_pattern = str(p_directory) + os.path.sep + "*.xml"
 
-    xml_files_to_process = glob.glob(search_pattern)
+    xml_files_to_process = sorted(glob.glob(search_pattern))
 
     # Setup directories
-    output_directory_root = p_directory / "output"
-    create_directory(output_directory_root)
+    output_base = pathlib.Path(output_directory) if output_directory is not None else p_directory
+    output_directory_root = output_base / "output"
+    os.makedirs(output_directory_root, exist_ok=True)
+
+    files_directory = str(output_directory_root / "files")
 
     ps_frag_directory = output_directory_root / "ps_frags"
     create_directory(ps_frag_directory)
@@ -1132,7 +1191,7 @@ def main(directory, salting):
 
         # Source note
         source_note_file_name = "source_note." + just_xml_file_name + ".csv"
-        source_note_list = extract_source_note_ccda(xml_obj, s_person_id, xml_file)
+        source_note_list = extract_source_note_ccda(xml_obj, s_person_id, xml_file, files_directory)
         source_note_path = ps_frag_directory / source_note_file_name
         if len(source_note_list):
             print(f"Writing {len(source_note_list)} rows in  '{source_note_path}")
@@ -1270,10 +1329,22 @@ if __name__ == "__main__":
     arg_parse_obj = argparse.ArgumentParser(description="Convert C-CDA XML & Apple Healthkit CDA XML files "
                                                         "to the prepared source format for conversion to OHDSI cdm")
 
-    arg_parse_obj.add_argument("-d", "--directory", dest="directory", default="./test/samples/patient_1/")
-    arg_parse_obj.add_argument("--salt", dest="salt", default="Mighty salty today")
+    input_group = arg_parse_obj.add_mutually_exclusive_group()
+    input_group.add_argument("-d", "--directory", dest="directory", default=None,
+                             help="A directory of one patient's XML files (default: ./test/samples/patient_1/)")
+    input_group.add_argument("-r", "--root", dest="root_directory", default=None,
+                             help="A directory with one subdirectory of XML files per patient")
+    arg_parse_obj.add_argument("-o", "--output-directory", dest="output_directory", default=None,
+                               help="Where to write the output, so the input can be read-only. With -d the "
+                                    "output goes to <output-directory>/output/; with -r to "
+                                    "<output-directory>/<patient folder>/output/. Default: next to the input.")
+    arg_parse_obj.add_argument("--salt", dest="salt", default="Mighty salty today",
+                               help="Salt for hashing the patient folder name into s_person_id")
 
     arg_obj = arg_parse_obj.parse_args()
 
-    main(arg_obj.directory, arg_obj.salt)
+    if arg_obj.root_directory is not None:
+        main_root(arg_obj.root_directory, arg_obj.salt, arg_obj.output_directory)
+    else:
+        main(arg_obj.directory or "./test/samples/patient_1/", arg_obj.salt, arg_obj.output_directory)
 
