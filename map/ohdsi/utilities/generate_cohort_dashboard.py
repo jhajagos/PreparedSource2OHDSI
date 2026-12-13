@@ -102,6 +102,12 @@ def as_int(v):
     return int(round(float(v)))
 
 
+def as_concept_id(v):
+    """A concept_id from a stats CSV as an int, or None when the column is empty or missing"""
+    v = (v or "").strip()
+    return int(float(v)) if v else None
+
+
 def as_float(v, ndigits=3):
     return round(float(v), ndigits)
 
@@ -301,7 +307,7 @@ def build_note_nlp_data(p, patients, min_cell_size=0):
     concept_rows.sort(key=lambda r: (-as_int(r["n"]), -as_int(r["n_r"])))
     result["topConcepts"] = [
         {"label": short_name(r["concept_name"]), "value": as_int(r["n"]), "color": color_s(1),
-         "domain": r["domain_id"], "n_r": as_int(r["n_r"]),
+         "conceptId": as_concept_id(r["note_nlp_concept_id"]), "domain": r["domain_id"], "n_r": as_int(r["n_r"]),
          "absent": as_int(r["n_r_absent"]), "past": as_int(r["n_r_past"])}
         for r in concept_rows[:10]
     ]
@@ -385,8 +391,10 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
 
     visit_type = colorize(suppress_and_merge(
         visit_type_rows, "n", lambda r: r["visit_concept_name"], min_cell_size), palette=VISIT_TYPE_PALETTE)
+    visit_concept_ids = {r["visit_concept_name"]: r["visit_concept_id"] for r in visit_type_rows}
     mapped_visit_labels = {"Non-hospital institution Visit", "Telehealth", "Home Visit"}
     for entry in visit_type:
+        entry["conceptId"] = as_concept_id(visit_concept_ids.get(entry["label"]))
         if entry["label"] in mapped_visit_labels:
             entry["tag"] = "MAPPED"
 
@@ -437,11 +445,12 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
     # pool entirely -- a rare concept never gets a labeled bar showing its small n,
     # it just doesn't appear (no aggregate "other" needed here; this list is a top-6
     # highlight, not an accounting of the whole domain the way the treemaps are).
-    def top6_by_n(rows, name_col):
+    def top6_by_n(rows, name_col, id_col):
         eligible = [r for r in rows if as_int(r["n"]) >= min_cell_size] if min_cell_size > 0 else rows
         rows_sorted = sorted(eligible, key=lambda r: (-as_int(r["n"]), -as_int(r["n_r"])))
         return [
-            {"label": short_name(r[name_col]), "value": as_int(r["n"]), "color": color_s(1)}
+            {"label": short_name(r[name_col]), "value": as_int(r["n"]), "color": color_s(1),
+             "conceptId": as_concept_id(r[id_col])}
             for r in rows_sorted[:6]
         ]
 
@@ -454,10 +463,10 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
     note_concepts = read_csv(p("note_concepts_count"))
 
     top_concepts = {
-        "condition": top6_by_n(condition_concepts, "condition_concept_name"),
-        "drug": top6_by_n(drug_concepts, "concept_name"),
-        "procedure": top6_by_n(procedure_concepts, "procedure_concept_name"),
-        "measurement": top6_by_n(measurement_concepts, "measurement_concept_name"),
+        "condition": top6_by_n(condition_concepts, "condition_concept_name", "condition_concept_id"),
+        "drug": top6_by_n(drug_concepts, "concept_name", "drug_concept_id"),
+        "procedure": top6_by_n(procedure_concepts, "procedure_concept_name", "procedure_concept_id"),
+        "measurement": top6_by_n(measurement_concepts, "measurement_concept_name", "measurement_concept_id"),
     }
 
     # ---------------- temporal coverage ----------------
@@ -483,11 +492,12 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
     # Concepts with fewer than min_cell_size patients are excluded from top-10
     # candidacy (their rows still count toward total_n_r, so they're absorbed into
     # the "other" bucket automatically -- their individual small n/n_r is never shown).
-    def build_treemap(key, title, table, concepts_rows, name_col, total_n_r):
+    def build_treemap(key, title, table, concepts_rows, name_col, id_col, total_n_r):
         eligible = [r for r in concepts_rows if as_int(r["n"]) >= min_cell_size] if min_cell_size > 0 else concepts_rows
         top10 = top_n_by(eligible, "n_r", 10)
         items = [
-            {"name": short_name(r[name_col]), "n": as_int(r["n"]), "n_r": as_int(r["n_r"])}
+            {"name": short_name(r[name_col]), "n": as_int(r["n"]), "n_r": as_int(r["n_r"]),
+             "concept_id": as_concept_id(r[id_col])}
             for r in top10
         ]
         other_n_r = total_n_r - sum(it["n_r"] for it in items)
@@ -508,19 +518,19 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
 
     treemaps = [
         build_treemap("condition", "Condition", "condition_occurrence", condition_concepts,
-                       "condition_concept_name", as_int(count_conditions["n_r"])),
+                       "condition_concept_name", "condition_concept_id", as_int(count_conditions["n_r"])),
         build_treemap("procedure", "Procedure", "procedure_occurrence", procedure_concepts,
-                       "procedure_concept_name", as_int(count_procedures["n_r"])),
+                       "procedure_concept_name", "procedure_concept_id", as_int(count_procedures["n_r"])),
         build_treemap("drug", "Drug exposure", "drug_exposure", drug_concepts,
-                       "concept_name", as_int(count_drugs["n_r"])),
+                       "concept_name", "drug_concept_id", as_int(count_drugs["n_r"])),
         build_treemap("measurement", "Measurement", "measurement", measurement_concepts,
-                       "measurement_concept_name", as_int(count_measurements["n_r"])),
+                       "measurement_concept_name", "measurement_concept_id", as_int(count_measurements["n_r"])),
         build_treemap("observation", "Observation", "observation", observation_concepts,
-                       "concept_name", as_int(count_observations["n_r"])),
+                       "concept_name", "observation_concept_id", as_int(count_observations["n_r"])),
         build_treemap("device", "Device exposure", "device_exposure", device_concepts,
-                       "concept_name", as_int(count_devices["n_r"])),
+                       "concept_name", "device_concept_id", as_int(count_devices["n_r"])),
         build_treemap("note", "Note", "note", note_concepts,
-                       "concept_name", as_int(count_notes["n_r"])),
+                       "concept_name", "note_class_concept_id", as_int(count_notes["n_r"])),
     ]
 
     # note_nlp only when the stats run has its queries and there are annotations
@@ -528,7 +538,7 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
         count_note_nlp = read_single(p("count_note_nlp"))
         if as_int(count_note_nlp["n_r"]) > 0:
             treemaps.append(build_treemap("note_nlp", "Note NLP", "note_nlp", read_csv(p("note_nlp_concepts_count")),
-                                          "concept_name", as_int(count_note_nlp["n_r"])))
+                                          "concept_name", "note_nlp_concept_id", as_int(count_note_nlp["n_r"])))
 
     for tm in treemaps:
         computed_total = sum(it["n_r"] for it in tm["items"]) + tm["other_n_r"]
@@ -589,6 +599,7 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
         measurements.append({
             "name": short_name(r["measurement_concept_name"]),
             "full": r["measurement_concept_name"],
+            "conceptId": as_concept_id(r["measurement_concept_id"]),
             "unit": unit,
             "n": as_int(r["n"]), "n_r": as_int(r["n_r"]),
             "min": as_float(r["min_value_as_number"]), "p05": as_float(r["p05"]),

@@ -238,6 +238,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .barrow-label.has-cid { display: flex; flex-direction: column; line-height: 1.2; }
+  .barrow-name { overflow: hidden; text-overflow: ellipsis; }
+  .concept-id {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
   .barrow-track {
     position: relative;
     height: 16px;
@@ -622,7 +630,7 @@
           <circle cx="7" cy="7" r="5.1" stroke="currentColor" stroke-width="1.6"/>
           <line x1="10.9" y1="10.9" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
-        <input type="text" id="measurement-search" placeholder="Jump to a measurement — try “glucose”, “BP”, “A1c”…" autocomplete="off" spellcheck="false">
+        <input type="text" id="measurement-search" placeholder="Jump to a measurement — try “glucose”, “BP”, “A1c” or a concept_id…" autocomplete="off" spellcheck="false">
         <button type="button" id="measurement-search-clear" aria-label="Clear search" hidden>&times;</button>
       </div>
       <span class="search-count" id="measurement-search-count"></span>
@@ -727,15 +735,23 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       var row = el("div", "barrow" + (opts.wide ? " wide" : ""), host);
 
       var label = el("div", "barrow-label", row);
-      label.textContent = r.label;
-      label.title = r.label;
+      var hasCid = r.conceptId !== undefined && r.conceptId !== null;
+      if (hasCid) {
+        label.classList.add("has-cid");
+        el("span", "barrow-name", label).textContent = r.label;
+        el("span", "concept-id", label).textContent = "concept_id " + r.conceptId;
+      } else {
+        label.textContent = r.label;
+      }
+      label.title = r.label + (hasCid ? " (concept_id " + r.conceptId + ")" : "");
 
       var track = el("div", "barrow-track", row);
       var fill = el("div", "barrow-fill", track);
       var w = Math.max(2, 100 * r.value / max);
       fill.style.width = w + "%";
       fill.style.background = r.color;
-      fill.title = r.title || (r.label + ": " + fmt(r.value) + (opts.suffix ? " " + opts.suffix : ""));
+      fill.title = r.title || (r.label + (hasCid ? " (concept_id " + r.conceptId + ")" : "") + ": " +
+        fmt(r.value) + (opts.suffix ? " " + opts.suffix : ""));
 
       var val = el("div", "barrow-val tabular", row);
       val.textContent = fmt(r.value);
@@ -788,7 +804,7 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       el("span", "tile-sub", tile).textContent = t.sub;
     });
     N.topConcepts.forEach(function (r) {
-      r.title = r.label + " (" + r.domain + "): " + fmt(r.value) + " patients · " + fmt(r.n_r) +
+      r.title = r.label + " (" + r.domain + ", concept_id " + r.conceptId + "): " + fmt(r.value) + " patients · " + fmt(r.n_r) +
         " annotations · " + fmt(r.absent) + " absent · " + fmt(r.past) + " past";
     });
     renderBarlist("chart-note-nlp-concepts", N.topConcepts, { wide: true });
@@ -1104,7 +1120,9 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
             tip.style.top = (rectBB.top - wrapRect.top + cy * scale - 4) + "px";
             var share = layoutTotal ? (100 * d.value / layoutTotal).toFixed(1) : "0.0";
             var shareNote = metric === "n_r" ? " of table" : " of top-10 shown";
-            tip.innerHTML = "<b>" + d.ref.name + "</b><br>" + fmt(d.value) + (metric === "n_r" ? " rows" : " patients") +
+            var cidLine = (d.ref.concept_id !== undefined && d.ref.concept_id !== null)
+              ? "concept_id " + d.ref.concept_id + "<br>" : "";
+            tip.innerHTML = "<b>" + d.ref.name + "</b><br>" + cidLine + fmt(d.value) + (metric === "n_r" ? " rows" : " patients") +
               " &middot; " + share + "%" + shareNote;
             tip.style.opacity = 1;
           }
@@ -1253,7 +1271,7 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
 
     measurementStats.forEach(function (d) {
       var card = el("div", "card box-card", host);
-      card.dataset.search = (d.name + " " + d.full + " " + d.unit).toLowerCase();
+      card.dataset.search = (d.name + " " + d.full + " " + d.unit + " " + (d.conceptId == null ? "" : d.conceptId)).toLowerCase();
 
       var head = el("div", "box-card-head", card);
       var name = el("div", "box-name", head);
@@ -1261,6 +1279,10 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       name.title = d.full;
       var unit = el("div", "box-unit", head);
       unit.textContent = d.unit;
+      if (d.conceptId != null) {
+        var cid = el("div", "concept-id", card);
+        cid.textContent = "concept_id " + d.conceptId;
+      }
 
       var meanLine = el("div", "box-mean-line tabular", card);
       meanLine.innerHTML = "median <b>" + fmtVal(d.p50) + "</b> &middot; mean <b>" + fmtVal(d.mean) + "</b> &middot; n=" + fmt(d.n);
