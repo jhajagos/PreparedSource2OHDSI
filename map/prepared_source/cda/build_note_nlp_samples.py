@@ -542,8 +542,8 @@ def main(samples_directory, vocabulary_path, output_directory, nlp_datetime):
     original_directory = os.getcwd()
 
     with tempfile.TemporaryDirectory() as work:
-        # The CDA mapper writes into the input directory and hashes the directory path into the person id,
-        # so run it on a copy, addressed by a relative path that is the same on every run.
+        # Run the CDA mapper on a copy so its output/ folders stay out of the samples directory. The person
+        # id hashes only the patient folder's name, so it does not depend on where the copy is.
         for patient in patients:
             shutil.copytree(os.path.join(samples_directory, patient), os.path.join(work, patient),
                             ignore=shutil.ignore_patterns("output"))

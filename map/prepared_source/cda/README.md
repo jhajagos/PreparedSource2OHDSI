@@ -84,6 +84,36 @@ combine these files into a single file.
 python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh_documents/
 ```
 
+### Reading from a read-only location, one folder per patient
+
+Both scripts can leave the documents untouched, for example on a read-only mount of a cloud drive.
+Give `-o` an output directory and everything (fragments, PDF notes extracted from the documents,
+the combined prepared source) is written there instead of next to the XML files.
+
+With `-r` each subdirectory of the root holding `*.xml` files is one patient:
+
+```bash
+python ./cda_to_prepared_source_fragments.py -r /mnt/gdrive/phr/ -o /home/user/phr_data/out/ --salt "my dataset"
+python ./clean_combine_prepared_source_fragments.py -r /home/user/phr_data/out/
+```
+
+The first command writes each patient's output to `/home/user/phr_data/out/<patient folder>/output/`.
+The second combines each patient, then writes all patients together to
+`/home/user/phr_data/out/output/ps/`: one `source_person` and one `source_observation_period` row per
+patient, and one row per care site, location and provider, shared between patients seen at the same place.
+A patient folder may not be named `output`.
+
+A single patient works the same way with `-d`:
+
+```bash
+python ./cda_to_prepared_source_fragments.py -d /mnt/gdrive/phr/jgh_documents/ -o /home/user/phr_data/jgh/
+python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh/
+```
+
+`s_person_id` is a salted hash of the patient folder's name only, not of the path to it, so the same
+patient keeps the same identifier wherever the documents are mounted. Use a different `--salt` for each
+dataset. Identifiers made before this change hashed the path as typed, so they differ from new ones.
+
 ### Mapping to OHDSI using the Docker container
 
 ```bash
