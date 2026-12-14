@@ -28,6 +28,15 @@ No note is linked to an encounter. Notes would link to their document's `encompa
 CDA mapper does not write encounters from `encompassingEncounter`, and the two encounters it does write
 come from documents without one.
 
+Those two encounters, Eve's and Isabella's, carry the same id in their documents
+(`2a620155-9d11-439e-92b3-5d9815ff4de8`, no extension). `s_encounter_id` hashes the person with that id,
+so they stay two visits for two people; the document's id is in `s_id`.
+
+The example documents do not agree on demographics. Isabella's folder includes `CCD_1.xml`, which
+describes Eve (born 1975), and Eve's `Transfer_Summary.xml` gives 1945 as her birth year. The combiner
+takes each `source_person` value from the first document, in file name order, that has one, so
+Isabella's row comes from `CCD_1.xml`.
+
 ## Annotations
 
 Annotations are silver-standard: produced by rules, not reviewed by a person. Use them to test that the
