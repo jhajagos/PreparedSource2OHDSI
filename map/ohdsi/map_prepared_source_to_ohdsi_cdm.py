@@ -100,6 +100,9 @@ def main(config, export_json_file_name=None, ohdsi_version=None, write_cdm_sourc
     prepared_source_load_end_time = time.time()
     logging.info(f"Total time to load prepared source tables: {prepared_source_load_end_time - prepared_source_load_start_time} seconds")
 
+    # No-go checks: stop before mapping if a person or an encounter identifier is ambiguous
+    run_identifier_checks(prepared_source_sdf_dict, output_path + "identifier_checks/")
+
     concept_tables_names = [
         "concept",
         "concept_ancestor",
@@ -2083,6 +2086,87 @@ def route_code_mapper(source_med_sdf, concept_sdf, oid_vocab_sdf, concept_map_sd
                                 "m_route_code", "m_route_code_type_oid",
                                 "s_route_code", "s_route_code_type_oid",
                                 "g_route_source_concept_id", "g_route_concept_id", mapped_domain_id="Route")
+
+
+class IdentifierCheckError(RuntimeError):
+    """A prepared source identifier check failed; the offending rows were written out."""
+
+
+def _rows_to_map(sdf):
+    """The rows the mapper uses: i_exclude rows are dropped, as filter_out_i_excluded does."""
+    return filter_out_i_excluded(sdf) if "i_exclude" in sdf.columns else sdf
+
+
+def _has_value(column_name):
+    return F.col(column_name).isNotNull() & (F.trim(F.col(column_name)) != F.lit(""))
+
+
+def duplicated_identifier_rows(sdf, id_column):
+    """Rows of sdf whose id_column value occurs more than once, with g_n_rows, the number of rows sharing it.
+    Rows without a value are not checked."""
+    sdf = _rows_to_map(sdf).filter(_has_value(id_column))
+    window = Window.partitionBy(id_column)
+    return sdf.withColumn("g_n_rows", F.count(F.lit(1)).over(window)).filter(F.col("g_n_rows") > 1)
+
+
+def encounters_with_more_than_one_person(prepared_source_sdf_dict):
+    """For every s_encounter_id that appears with more than one s_person_id in any of the prepared source
+    tables holding both columns: one row per (s_encounter_id, s_person_id, g_source_table_name) with
+    g_n_rows, the rows in that table, and g_n_persons, the persons sharing the encounter id."""
+    parts = []
+    for table_name in sorted(prepared_source_sdf_dict):
+        sdf = prepared_source_sdf_dict[table_name]
+        if "s_encounter_id" in sdf.columns and "s_person_id" in sdf.columns:
+            parts.append(_rows_to_map(sdf).filter(_has_value("s_encounter_id"))
+                         .select(F.col("s_encounter_id").cast("string"), F.col("s_person_id").cast("string"))
+                         .withColumn("g_source_table_name", F.lit(table_name)))
+    pairs = parts[0]
+    for part in parts[1:]:
+        pairs = pairs.unionByName(part)
+
+    pairs = pairs.groupBy("s_encounter_id", "s_person_id", "g_source_table_name").agg(F.count(F.lit(1)).alias("g_n_rows"))
+    window = Window.partitionBy("s_encounter_id")
+    pairs = pairs.withColumn("g_n_persons", F.size(F.collect_set(F.coalesce("s_person_id", F.lit(""))).over(window)))
+    return pairs.filter(F.col("g_n_persons") > 1)
+
+
+def run_identifier_checks(prepared_source_sdf_dict, check_output_path):
+    """No-go checks on the prepared source identifiers, run before anything is mapped:
+
+    1. s_person_id is unique in source_person
+    2. s_encounter_id is unique in source_encounter
+    3. each s_encounter_id has one s_person_id, across every table holding both columns
+
+    Rows marked i_exclude are not checked, since the mapper drops them. The offending rows of every
+    check are written as CSV to <check_output_path><check name>.csv (written on every run, empty when
+    the check passes, so no result from an earlier run is left behind). If any check fails,
+    IdentifierCheckError is raised and nothing is mapped.
+    """
+    checks = [
+        ("duplicate_s_person_id", "s_person_id is not unique in source_person", "s_person_id",
+         duplicated_identifier_rows(prepared_source_sdf_dict["source_person"], "s_person_id")),
+        ("duplicate_s_encounter_id", "s_encounter_id is not unique in source_encounter", "s_encounter_id",
+         duplicated_identifier_rows(prepared_source_sdf_dict["source_encounter"], "s_encounter_id")),
+        ("s_encounter_id_with_more_than_one_s_person_id", "an s_encounter_id belongs to more than one s_person_id",
+         "s_encounter_id", encounters_with_more_than_one_person(prepared_source_sdf_dict)),
+    ]
+
+    failures = []
+    for check_name, description, id_column, offending_sdf in checks:
+        offending_sdf = offending_sdf.cache()
+        n_rows = offending_sdf.count()
+        n_ids = offending_sdf.select(id_column).distinct().count() if n_rows else 0
+        path = check_output_path + check_name + ".csv"
+        offending_sdf.orderBy(id_column).coalesce(1).write.mode("overwrite").option("header", True).csv(path)
+        if n_rows:
+            logging.error(f"Identifier check failed: {description}: {n_ids} {id_column} values, {n_rows} rows; see '{path}'")
+            failures.append(f"{description} ({n_ids} {id_column} values, see '{path}')")
+        else:
+            logging.info(f"Identifier check passed: {check_name}")
+        offending_sdf.unpersist()
+
+    if failures:
+        raise IdentifierCheckError("Prepared source identifier checks failed, nothing was mapped: " + "; ".join(failures))
 
 
 def filter_out_i_excluded(source_sdf):
