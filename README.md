@@ -34,3 +34,14 @@ Rows marked `i_exclude` and rows without an identifier are not checked. The offe
 are written as CSV to `<ohdsi_output_location>identifier_checks/<check>.csv` on every run (empty when
 the check passes): the source rows for checks 1 and 2, and for check 3 one row per encounter, person and
 table, with the number of rows (`g_n_rows`) and of persons sharing the encounter (`g_n_persons`).
+
+To extract a cohort for analysis, `map/ohdsi/utilities/subset_ohdsi_to_map2_parquet.py` keeps the persons
+listed in a parquet or CSV file (`-p`, with a `person_id` column) and writes denormalized "map2" tables as
+parquet to any location Spark can write (`-o`). Those tables are the OMOP tables with concept names and codes,
+julian days, age at the event and day of the visit added. Events can be limited to a date window
+(`--start-date`, `--end-date`). It reads the catalog JSON the mapper writes (`-c`):
+
+```bash
+python map/ohdsi/utilities/subset_ohdsi_to_map2_parquet.py -c /root/config/prepared_source_to_ohdsi_config.json.generated.parquet.json \
+  -p cohort_person_ids.csv -o s3a://bucket/cohort/ --start-date 2017-07-01 --end-date 2025-07-01
+```
