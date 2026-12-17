@@ -1,12 +1,13 @@
 """Subsetting a mapped OHDSI CDM and building the map2 parquet tables (subset_ohdsi_to_map2_parquet.py)."""
 import datetime
+import gzip
 import shutil
 import tempfile
 import unittest
 
 from pyspark.sql import SparkSession
 
-from ..subset_ohdsi_to_map2_parquet import build_map2_tables, date_window, julian_day, read_person_ids
+from ..subset_ohdsi_to_map2_parquet import build_map2_tables, date_window, julian_day, main, read_person_ids
 
 D = datetime.date
 DT = datetime.datetime
@@ -111,10 +112,16 @@ class TestBuildMap2Tables(unittest.TestCase):
             "death": self.sdf("death", [(2, D(2022, 1, 1)), (3, D(2022, 1, 1))]),
         }
 
-    def build(self, person_ids=(1, 2), **kwargs):
-        concept_sdf = self.spark.createDataFrame(
+    def concept_sdf(self):
+        return self.spark.createDataFrame(
             CONCEPTS, "concept_id int, concept_name string, concept_code string, vocabulary_id string")
-        care_site_sdf = self.spark.createDataFrame([(100, "General Hospital")], "care_site_id long, care_site_name string")
+
+    def care_site_sdf(self):
+        return self.spark.createDataFrame([(100, "General Hospital")], "care_site_id long, care_site_name string")
+
+    def build(self, person_ids=(1, 2), **kwargs):
+        concept_sdf = self.concept_sdf()
+        care_site_sdf = self.care_site_sdf()
         person_id_sdf = None
         if person_ids is not None:
             person_id_sdf = self.spark.createDataFrame([(p,) for p in person_ids], "person_id long")
@@ -186,6 +193,58 @@ class TestBuildMap2Tables(unittest.TestCase):
             f.write("mrn,pid\na,1\nb,1\nc,\n")
         ids = read_person_ids(self.spark, path, "pid")
         self.assertEqual([1], [r.person_id for r in ids.collect()])
+        with self.assertRaises(ValueError):
+            read_person_ids(self.spark, path, "person_id")
+
+    def write_catalog(self):
+        """Write the OMOP tables as parquet and return a catalog like the one the mapper writes"""
+        tables = dict(self.tables(), care_site=self.care_site_sdf())
+        catalog = {"ohdsi": {}, "concept": {"concept": self.tmp_dir + "/cdm/concept.parquet"}}
+        self.concept_sdf().write.parquet(catalog["concept"]["concept"])
+        for table, sdf in tables.items():
+            catalog["ohdsi"][table] = self.tmp_dir + f"/cdm/{table}.parquet"
+            sdf.write.parquet(catalog["ohdsi"][table])
+        return catalog
+
+    def run_main_with_person_file(self, person_file_path, person_id_column):
+        written = main(self.spark, self.write_catalog(), self.output, person_file_path=person_file_path,
+                       person_id_column=person_id_column, start_date="2015-01-01", end_date="2025-01-01")
+        return {name: self.spark.read.parquet(path).collect() for name, path in written.items()}
+
+    def test_main_subsets_to_persons_in_a_csv_file(self):
+        # Extra columns, a repeated id and a blank id; person 3 is in the CDM but not in the file
+        path = self.tmp_dir + "/cohort.csv"
+        with open(path, "w") as f:
+            f.write("mrn,cohort_person_id\nA100,1\nA100,1\nB200,2\nC300,\n")
+        result = self.run_main_with_person_file(path, "cohort_person_id")
+        self.assertEqual({1, 2}, {r.person_id for r in result["map2_person"]})
+        self.assertEqual([11], [r.visit_occurrence_id for r in result["map2_visit_occurrence"]])
+        self.assertEqual([1], [r.condition_occurrence_id for r in result["map2_condition_occurrence"]])
+        self.assertEqual([2], [r.person_id for r in result["map2_death"]])
+
+    def test_main_reads_a_compressed_csv_file(self):
+        path = self.tmp_dir + "/cohort.csv.gz"
+        with gzip.open(path, "wt") as f:
+            f.write("person_id\n2\n")
+        result = self.run_main_with_person_file(path, "person_id")
+        self.assertEqual([2], [r.person_id for r in result["map2_person"]])
+        self.assertEqual([], result["map2_visit_occurrence"])
+        self.assertEqual([2], [r.person_id for r in result["map2_measurement"]])
+
+    def test_main_subsets_to_persons_in_a_parquet_table(self):
+        # A parquet directory with string ids, an extra column, a repeated id and a null id
+        path = self.tmp_dir + "/cohort_ids"
+        self.spark.createDataFrame([("A100", "1"), ("A100", "1"), ("B200", "2"), ("C300", None)],
+                                   "mrn string, pid string").coalesce(2).write.parquet(path)
+        result = self.run_main_with_person_file(path, "pid")
+        self.assertEqual({1, 2}, {r.person_id for r in result["map2_person"]})
+        self.assertEqual([11], [r.visit_occurrence_id for r in result["map2_visit_occurrence"]])
+        self.assertEqual([1], [r.condition_occurrence_id for r in result["map2_condition_occurrence"]])
+        self.assertEqual([2], [r.person_id for r in result["map2_death"]])
+
+    def test_read_person_ids_from_a_parquet_file_without_the_column(self):
+        path = self.tmp_dir + "/cohort.parquet"
+        self.spark.createDataFrame([(1,)], "subject_id long").write.parquet(path)
         with self.assertRaises(ValueError):
             read_person_ids(self.spark, path, "person_id")
 
