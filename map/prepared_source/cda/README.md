@@ -91,6 +91,19 @@ combine these files into a single file.
 python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh_documents/
 ```
 
+C-CDA codes gender with HL7 v3 AdministrativeGender (`2.16.840.1.113883.5.1`) and race and ethnicity with
+the CDC Race and Ethnicity code set (`2.16.840.1.113883.6.238`), which the OMOP vocabularies don't use.
+`source_person` keeps these codes in its `s_` fields and puts the OMOP codes in its `m_` fields, which the
+mapper uses first:
+
+| Source code | `m_` code | OMOP concept |
+|---|---|---|
+| Gender `M`, `F` | `M`, `F` (`2.16.840.1.113883.12.1`) | 8507 MALE, 8532 FEMALE |
+| Race `1002-5`, `2028-9`, `2054-5`, `2076-8`, `2106-3` | `1`–`5` (`ohdsi.race`) | 8657, 8515, 8516, 8557, 8527 |
+| Ethnicity `2135-2`, `2186-5` | `Hispanic`, `Not Hispanic` (`ohdsi.ethnicity`) | 38003563, 38003564 |
+
+Other codes, such as the detailed CDC race codes or gender `UN`, leave the `m_` fields empty and map to 0.
+
 ### Reading from a read-only location, one folder per patient
 
 Both scripts can leave the documents untouched, for example on a read-only mount of a cloud drive.

@@ -1,6 +1,9 @@
 import unittest
+import os
+import shutil
+import tempfile
 from preparedsource2ohdsi.mapping_utilities import (map_table_column_names, column_names_to_align_to,
-                                                    load_local_csv_file, dict_to_dataframe)
+                                                    load_local_csv_file, dict_to_dataframe, load_true_csv_file)
 from pyspark.sql import SparkSession
 
 spark = SparkSession.builder.getOrCreate()
@@ -63,6 +66,26 @@ class TestTableOperations(unittest.TestCase):
         self.assertEqual(["concept_name", "concept_code"], csv_sdf.columns)
 
         self.assertEqual(2, csv_sdf.count())
+
+    def test_load_true_csv_file_reads_chosen_columns_as_text(self):
+        # A CDC race code reads as a date and an OMOP race code as a number unless they are kept as text
+        tmp_dir = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp_dir, "source_person.csv")
+            with open(path, "w") as f:
+                f.write("s_person_id,s_race_code,m_race_code,s_birth_datetime\n0042,2106-3,5,1954-11-25 00:00:00\n")
+
+            inferred = load_true_csv_file(spark, path)
+            self.assertNotEqual("string", dict(inferred.dtypes)["m_race_code"])
+
+            sdf = load_true_csv_file(spark, path, is_string_column=lambda c: c.endswith(("_code", "_id")))
+            types = dict(sdf.dtypes)
+            self.assertEqual(("string", "string", "string"), (types["s_person_id"], types["s_race_code"], types["m_race_code"]))
+            self.assertEqual("timestamp", types["s_birth_datetime"])  # other columns keep their inferred type
+            row = sdf.collect()[0]
+            self.assertEqual(("0042", "2106-3", "5"), (row.s_person_id, row.s_race_code, row.m_race_code))
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
     def test_dict_to_dataframe(self):
 
