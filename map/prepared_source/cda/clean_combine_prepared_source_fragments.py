@@ -33,7 +33,9 @@ PROVENANCE_COLUMNS = ("s_source_system", "s_id", "m_binary_file_name")
 def repeated_fact_key(row_dict, header):
     """A digest of the row's values in header order, leaving out the provenance columns, so that rows that
     say the same thing have the same key"""
-    values = [row_dict.get(column, "") or "" for column in header if column not in PROVENANCE_COLUMNS]
+    # str(): the combiner sets some values itself, such as i_exclude = 1
+    values = ["" if row_dict.get(column) is None else str(row_dict[column]) for column in header
+              if column not in PROVENANCE_COLUMNS]
     return hashlib.blake2b("\x1f".join(values).encode("utf-8"), digest_size=16).digest()
 
 

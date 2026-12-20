@@ -193,3 +193,14 @@ class TestRepeatedFacts(unittest.TestCase):
                         "s_id": f"{document}-id", "m_binary_file_name": f"{document}.pdf"})
             return row
         self.assertEqual(1, len(self._combine("source_note", [[note("a")], [note("b")]])))
+
+    def test_a_medication_without_dates_in_two_documents_is_written_once(self):
+        # The combiner marks a medication without dates i_exclude = 1, a number rather than text
+        def medication(document):
+            row = ps.SourceMedicationObject().dict_template()
+            row.update({"s_person_id": self.person_id, "s_drug_code": "197361",
+                        "s_drug_code_type_oid": "2.16.840.1.113883.6.88", "s_source_system": f"c-cda/p/{document}.xml"})
+            return row
+        rows = self._combine("source_medication", [[medication("a")], [medication("b")]])
+        self.assertEqual(1, len(rows))
+        self.assertEqual("1", rows[0]["i_exclude"])
