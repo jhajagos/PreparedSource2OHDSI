@@ -91,6 +91,12 @@ combine these files into a single file.
 python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh_documents/
 ```
 
+A patient's documents often overlap: two exports from the same practice can hold the same lab results,
+vital signs, conditions and notes. The combiner writes a row once when an earlier row, in file name
+order, has the same values in every column except the ones that say where it came from (`s_source_system`,
+`s_id` and `m_binary_file_name`); the row kept has the first document's provenance. Rows that differ in
+anything else, such as the time, the value, the name or the reference range, are all kept.
+
 ### Reading from a read-only location, one folder per patient
 
 Both scripts can leave the documents untouched, for example on a read-only mount of a cloud drive.
