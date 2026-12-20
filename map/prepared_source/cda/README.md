@@ -91,6 +91,10 @@ combine these files into a single file.
 python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh_documents/
 ```
 
+A measured value (`PQ`) of `00`, or any other run of two or more zeros, is written as an empty
+`s_result_numeric`: some EHRs record it where no measurement was taken, and read as 0 it would be a
+body temperature of 0 °F. The row keeps its code, time and unit.
+
 ### Reading from a read-only location, one folder per patient
 
 Both scripts can leave the documents untouched, for example on a read-only mount of a cloud drive.
