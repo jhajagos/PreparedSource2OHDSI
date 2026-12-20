@@ -1097,10 +1097,31 @@ def parse_xml_file(xml_file_name):
 
 APPLE_HEALTH_EXPORT_FILE_NAME = "export_cda.xml"
 
+# The header of an Apple Health export: its title and its document type, LOINC 34109-9 "Note".
+# C-CDA documents from EHRs use other titles and are typed 34133-9 "Summarization of Episode Note".
+APPLE_HEALTH_EXPORT_TITLE = "Health Data Export"
+APPLE_HEALTH_EXPORT_DOCUMENT_CODE = ("34109-9", "2.16.840.1.113883.6.1")
 
-def is_apple_health_export(xml_file_name):
-    """True when the file name is the one the README tells Apple Health users to keep"""
-    return os.path.basename(xml_file_name) == APPLE_HEALTH_EXPORT_FILE_NAME
+
+def has_apple_health_export_header(xml_doc):
+    """True when the document's title is "Health Data Export" and its type is LOINC 34109-9, as in
+    the export Apple Health writes. Both must match."""
+    root = xml_doc.getroot() if hasattr(xml_doc, "getroot") else xml_doc
+    title = root.find(CDANS + "title")
+    code = root.find(CDANS + "code")
+    if title is None or code is None:
+        return False
+    return ((title.text or "").strip() == APPLE_HEALTH_EXPORT_TITLE and
+            (code.get("code"), code.get("codeSystem")) == APPLE_HEALTH_EXPORT_DOCUMENT_CODE)
+
+
+def is_apple_health_export(xml_file_name, xml_doc=None):
+    """True when the file is the Apple Health export: its name is the one the README tells Apple Health
+    users to keep, or, given the parsed document, its header is the one Apple Health writes. The header
+    check lets an export keep its type when it has been renamed, for example to hide the patient's name."""
+    if os.path.basename(xml_file_name) == APPLE_HEALTH_EXPORT_FILE_NAME:
+        return True
+    return xml_doc is not None and has_apple_health_export_header(xml_doc)
 
 
 def find_patient_directories(root_directory):
@@ -1189,7 +1210,7 @@ def main(directory, salting, output_directory=None):
         person_result_list = extract_source_person_ccda(xml_obj, s_person_id, xml_file)
 
         just_xml_file_name = os.path.split(xml_file)[-1]
-        apple_health_export = is_apple_health_export(xml_file)
+        apple_health_export = is_apple_health_export(xml_file, xml_obj)
         source_person_file_name = "source_person." + just_xml_file_name + ".csv"
 
         source_person_path = ps_frag_directory / source_person_file_name
@@ -1218,8 +1239,8 @@ def main(directory, salting, output_directory=None):
             s_generation_dict["fragments"]["source_result"] += [str(source_result_lab_path.absolute())]
         else:
 
-            # Any file can reach this fallback, so only the file the README names keeps the
-            # self-tested type; rows from any other file are typed EHR.
+            # Any file can reach this fallback, so only the Apple Health export (by its file name or its
+            # header) keeps the self-tested type; rows from any other file are typed EHR.
             if apple_health_export:
                 lab_result_list = extract_source_result_apple_cda(xml_obj, s_person_id, xml_file, snomed_code="386053000")
             else:
@@ -1229,7 +1250,7 @@ def main(directory, salting, output_directory=None):
             if len(lab_result_list):
                 if not apple_health_export:
                     print(f"Apple Health extractor took {len(lab_result_list)} rows from '{xml_file}', "
-                          f"which is not {APPLE_HEALTH_EXPORT_FILE_NAME}; typing them EHR")
+                          f"which is not {APPLE_HEALTH_EXPORT_FILE_NAME} and has no Apple Health export header; typing them EHR")
                 print(f"Writing {len(lab_result_list)} rows in  '{source_result_lab_path}")
                 write_csv_list_dict(source_result_lab_path, lab_result_list)
                 s_generation_dict["fragments"]["source_result"] += [str(source_result_lab_path.absolute())]
@@ -1299,7 +1320,7 @@ def main(directory, salting, output_directory=None):
             if len(vital_result_list):
                 if not apple_health_export:
                     print(f"Apple Health extractor took {len(vital_result_list)} rows from '{xml_file}', "
-                          f"which is not {APPLE_HEALTH_EXPORT_FILE_NAME}; typing them EHR")
+                          f"which is not {APPLE_HEALTH_EXPORT_FILE_NAME} and has no Apple Health export header; typing them EHR")
                 print(f"Writing {len(vital_result_list)} rows in  '{source_result_vital_apple_path}")
                 write_csv_list_dict(source_result_vital_apple_path, vital_result_list)
                 s_generation_dict["fragments"]["source_result"] += [str(source_result_vital_apple_path.absolute())]

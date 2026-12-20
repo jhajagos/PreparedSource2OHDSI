@@ -578,9 +578,9 @@ class TestMixedDirectory(unittest.TestCase):
 
 class TestAppleFallbackType(unittest.TestCase):
     """The Apple Health extractor is the fallback on both result paths, and C-CDA vital signs
-    organizers use the code it looks for, 46680005. Issue #32: only the file the README names is
-    the Apple Health export, so readings it takes from any other file are typed EHR, not Patient
-    self-tested."""
+    organizers use the code it looks for, 46680005. Issue #32: only the Apple Health export, recognized
+    by the file name the README gives or by the header Apple Health writes, keeps Patient self-tested;
+    readings the extractor takes from any other file are typed EHR."""
 
     def setUp(self):
         self.tmp_dir = tempfile.mkdtemp()
@@ -639,8 +639,47 @@ class TestAppleFallbackType(unittest.TestCase):
             self.assertEqual("EHR", row["m_source"])
             self.assertEqual("OMOP4976890", row["m_source_code"])
 
-    def test_renamed_apple_export_loses_the_self_tested_type(self):
-        # The cost of recognizing the export by its name: a renamed export is typed EHR.
+    def _with_apple_health_export_header(self, target, title="Health Data Export", code="34109-9"):
+        """Give a copied sample the title and document type of a real Apple Health export"""
+        text = target.read_text(encoding="utf-8")
+        title_tag = "<title>Synthetic Apple Health CDA sample (fabricated values)</title>"
+        code_attribute = 'code="34133-9" codeSystem="2.16.840.1.113883.6.1"'
+        self.assertEqual(1, text.count(title_tag))
+        self.assertEqual(1, text.count(code_attribute))
+        text = text.replace(title_tag, f"<title>{title}</title>")
+        text = text.replace(code_attribute, f'code="{code}" codeSystem="2.16.840.1.113883.6.1"')
+        target.write_text(text, encoding="utf-8")
+
+    def test_renamed_apple_export_with_its_header_keeps_the_self_tested_type(self):
+        # A renamed export (e.g. to keep the patient's name out of the file name) is recognized by
+        # the header Apple Health writes.
+        target = self._copy_sample(SYNTHETIC_APPLE_SAMPLE, "renamed_0123abcd.xml")
+        self._with_apple_health_export_header(target)
+
+        main(self.tmp_dir, "spectacular")
+
+        rows = self._fragment_rows("source_result.*.csv")
+        self.assertEqual(3, len(rows))
+        for row in rows:
+            self.assertEqual("OMOP5181830", row["m_source_code"])
+
+    def test_renamed_file_with_only_part_of_the_apple_header_is_typed_ehr(self):
+        for title, code in [("Health Data Export", "34133-9"), ("Continuity of Care Document", "34109-9")]:
+            with self.subTest(title=title, code=code):
+                shutil.rmtree(self.tmp_dir, ignore_errors=True)
+                os.makedirs(self.tmp_dir)
+                target = self._copy_sample(SYNTHETIC_APPLE_SAMPLE, "renamed_export.xml")
+                self._with_apple_health_export_header(target, title=title, code=code)
+
+                main(self.tmp_dir, "spectacular")
+
+                rows = self._fragment_rows("source_result.*.csv")
+                self.assertGreater(len(rows), 0)
+                for row in rows:
+                    self.assertEqual("OMOP4976890", row["m_source_code"])
+
+    def test_renamed_apple_export_without_its_header_loses_the_self_tested_type(self):
+        # The synthetic sample's header is not the one Apple Health writes, so renamed it is typed EHR.
         self._copy_sample(SYNTHETIC_APPLE_SAMPLE, "renamed_export.xml")
 
         main(self.tmp_dir, "spectacular")
@@ -659,6 +698,25 @@ class TestAppleFallbackType(unittest.TestCase):
         self.assertFalse(is_apple_health_export("Export_CDA.xml"))
         self.assertFalse(is_apple_health_export("export_cda.xml.bak"))
         self.assertFalse(is_apple_health_export("renamed_export.xml"))
+
+    def test_apple_health_export_is_recognized_by_header(self):
+        from ..cda_to_prepared_source_fragments import has_apple_health_export_header, is_apple_health_export
+
+        def doc(title, code, code_system="2.16.840.1.113883.6.1"):
+            return et.ElementTree(et.fromstring(
+                f'<ClinicalDocument xmlns="urn:hl7-org:v3"><code code="{code}" codeSystem="{code_system}"/>'
+                f'<title>{title}</title></ClinicalDocument>'))
+
+        apple = doc("Health Data Export", "34109-9")
+        self.assertTrue(has_apple_health_export_header(apple))
+        self.assertTrue(is_apple_health_export("renamed_0123abcd.xml", apple))
+        self.assertTrue(has_apple_health_export_header(doc(" Health Data Export ", "34109-9")))
+        self.assertFalse(has_apple_health_export_header(doc("Health Data Export", "34133-9")))
+        self.assertFalse(has_apple_health_export_header(doc("Continuity of Care Document", "34109-9")))
+        self.assertFalse(has_apple_health_export_header(doc("Health Data Export", "34109-9", "2.16.840.1.113883.6.96")))
+        self.assertFalse(is_apple_health_export("renamed_0123abcd.xml"))  # no document: the name alone decides
+        # The repository's C-CDA sample is not an Apple Health export
+        self.assertFalse(has_apple_health_export_header(parse_xml_file(current_directory / CCDA_SAMPLE)))
 
 
 if __name__ == '__main__':
