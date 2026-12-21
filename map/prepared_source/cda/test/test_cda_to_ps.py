@@ -56,6 +56,17 @@ class TestPSConversion(unittest.TestCase):
 
         self.assertIsNotNone(result_0["s_drug_code"])
 
+    def test_negated_medication_is_skipped(self):
+        # negationInd="true" is how C-CDA writes "no known medications": it is not a drug exposure
+        text = (current_directory / self.file_name).read_text(encoding="utf-8")
+        all_meds = extract_source_medication_ccda(self.d1, self.spid, self.file_name)
+        first = '<substanceAdministration classCode="SBADM" moodCode="INT">'
+        negated_doc = et.ElementTree(et.fromstring(text.replace(
+            first, '<substanceAdministration classCode="SBADM" moodCode="INT" negationInd="true">', 1).encode("utf-8")))
+        meds = extract_source_medication_ccda(negated_doc, self.spid, self.file_name)
+        self.assertEqual(len(all_meds) - 1, len(meds))
+        self.assertNotIn(all_meds[0]["s_id"], [m["s_id"] for m in meds])
+
     def test_extract_source_lab_result(self):
         results = extract_labs_source_result_ccda(self.d1, self.spid, self.file_name)
 
