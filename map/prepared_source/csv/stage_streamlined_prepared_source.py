@@ -84,6 +84,19 @@ def main(config, spark):
     for table in prepared_source_tables_to_exclude:
         loaded_tables_dict[table] = mapping_utilities.create_empty_table_from_table_object(spark, prepared_source_map[table])
 
+    # The user's own mappings for drug codes the vocabulary does not resolve, if the config names a file
+    user_drug_code_mappings_file = config.get("user_drug_code_mappings_file")
+    if user_drug_code_mappings_file and "source_medication" not in prepared_source_tables_to_exclude:
+        mapping_rows = mapping_utilities.read_user_drug_code_mappings(user_drug_code_mappings_file)
+        loaded_tables_dict["source_medication"] = mapping_utilities.apply_user_drug_code_mappings(
+            spark, loaded_tables_dict["source_medication"], mapping_rows)
+        n_mapped = loaded_tables_dict["source_medication"].join(
+            spark.createDataFrame([(r["s_drug_code"], r["s_drug_code_type_oid"]) for r in mapping_rows],
+                                  "s_drug_code string, s_drug_code_type_oid string"),
+            on=["s_drug_code", "s_drug_code_type_oid"], how="left_semi").count() if mapping_rows else 0
+        logging.info(f"Applied {len(mapping_rows)} drug code mapping(s) from '{user_drug_code_mappings_file}' "
+                     f"to {n_mapped} source_medication row(s)")
+
     export_tables_dict = {}
     for table in loaded_tables_dict:
         if table not in prepared_source_tables_to_exclude:
