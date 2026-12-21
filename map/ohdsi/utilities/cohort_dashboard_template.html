@@ -353,6 +353,22 @@
   .tm-toggle button:hover { color: var(--ink-2); }
   .tm-toggle button.active { background: var(--accent); color: var(--accent-ink); }
   .tm-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .section-tools { display: flex; align-items: center; gap: 12px; }
+  .help {
+    margin: -6px 0 22px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .help summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .help summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .help dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 10px 0 4px; }
+  .help dt { font-family: "IBM Plex Mono", monospace; font-weight: 600; color: var(--ink); }
+  .help dd { margin: 0; line-height: 1.45; }
+  .help p { margin: 8px 0 0; line-height: 1.45; }
 
   .tm-svg-wrap { position: relative; }
   .tm-cell-label { pointer-events: none; }
@@ -485,6 +501,21 @@
 
   <div class="tiles" id="tiles"></div>
 
+  <details class="help" id="help-counts" open>
+    <summary>Reading the counts: n and n_r</summary>
+    <dl>
+      <dt>n</dt>
+      <dd><b>Distinct patients.</b> How many different people have at least one record of that kind. A patient
+        with fifty heart rate readings counts once, so n is never larger than the number of patients.</dd>
+      <dt>n_r</dt>
+      <dd><b>Records.</b> How many rows the OMOP table holds for it: every visit, condition, drug exposure or
+        measurement counts, so one patient can account for many.</dd>
+    </dl>
+    <p>Sections with an <b>n / n_r</b> switch show either count. n tells you how widespread something is across
+      patients; n_r tells you how much data there is. For a small cohort, or one person&rsquo;s record, n is
+      the same for almost everything and n_r is the more useful view.</p>
+  </details>
+
   <!-- ============ demographics + visit types + data quality ============ -->
   <section>
     <div class="section-head">
@@ -510,11 +541,14 @@
   <section>
     <div class="section-head">
       <h2>Visit type resolution</h2>
-      <span class="section-note">distinct patients (n) with at least one visit of each resolved concept</span>
+      <div class="section-tools">
+        <span class="section-note" id="note-visittype"></span>
+        <div class="tm-toggle" id="toggle-visittype" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true" title="n: distinct patients">n</button><button type="button" data-metric="n_r" aria-pressed="false" title="n_r: records (rows in the table)">n_r</button></div>
+      </div>
     </div>
     <div class="grid-2">
       <div class="card">
-        <p class="card-title">patients by visit concept <span class="n" id="n-visittype"></span></p>
+        <p class="card-title"><span id="title-visittype">patients by visit concept</span> <span class="n" id="n-visittype"></span></p>
         <div class="barlist wide" id="chart-visittype"></div>
       </div>
       <div class="card">
@@ -528,7 +562,10 @@
   <section>
     <div class="section-head">
       <h2>Temporal coverage by domain</h2>
-      <span class="section-note" id="note-temporal"></span>
+      <div class="section-tools">
+        <span class="section-note" id="note-temporal"></span>
+        <div class="tm-toggle" id="toggle-temporal" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true" title="n: distinct patients">n</button><button type="button" data-metric="n_r" aria-pressed="false" title="n_r: records (rows in the table)">n_r</button></div>
+      </div>
     </div>
     <div class="grid-multiples" id="chart-multiples"></div>
   </section>
@@ -557,7 +594,10 @@
   <section>
     <div class="section-head">
       <h2>Top standard concepts by domain</h2>
-      <span class="section-note">ranked by distinct patient count (n), top 6 per domain</span>
+      <div class="section-tools">
+        <span class="section-note" id="note-top-concepts"></span>
+        <div class="tm-toggle" id="toggle-top-concepts" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true" title="n: distinct patients">n</button><button type="button" data-metric="n_r" aria-pressed="false" title="n_r: records (rows in the table)">n_r</button></div>
+      </div>
     </div>
     <div class="grid-concepts">
       <div class="card">
@@ -723,13 +763,13 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
   document.getElementById("n-gender").textContent = "n=" + fmt(D.tiles.patients);
   document.getElementById("n-race").textContent = "n=" + fmt(D.tiles.patients);
   document.getElementById("n-ethnicity").textContent = "n=" + fmt(D.tiles.patients);
-  document.getElementById("n-visittype").textContent = "n=" + fmt(D.tiles.patients);
 
   // ---------------- horizontal bar list ----------------
   // rows: [{label, value, color, tag?}]
   function renderBarlist(containerId, rows, opts) {
     opts = opts || {};
     var host = document.getElementById(containerId);
+    host.textContent = "";
     var max = opts.max || Math.max.apply(null, rows.map(function (r) { return r.value; }));
     rows.forEach(function (r) {
       var row = el("div", "barrow" + (opts.wide ? " wide" : ""), host);
@@ -762,13 +802,42 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
     });
   }
 
+  // ---------------- n / n_r switch for a section ----------------
+  // Wires the two buttons of a section's toggle; draw(metric) redraws the section for "n" or "n_r".
+  function wireMetricToggle(toggleId, draw) {
+    var buttons = document.getElementById(toggleId).querySelectorAll("button");
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        buttons.forEach(function (o) {
+          var on = o === b;
+          o.classList.toggle("active", on);
+          o.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        draw(b.getAttribute("data-metric"));
+      });
+    });
+    draw("n");
+  }
+
   // ---------------- gender / race / ethnicity ----------------
   renderBarlist("chart-gender", D.demographics.gender);
   renderBarlist("chart-race", D.demographics.race);
   renderBarlist("chart-ethnicity", D.demographics.ethnicity);
 
-  // ---------------- visit type resolution (by distinct patients, n) ----------------
-  renderBarlist("chart-visittype", D.visitType, { wide: true, suffix: "patients" });
+  // ---------------- visit type resolution (distinct patients n, or visits n_r) ----------------
+  wireMetricToggle("toggle-visittype", function (metric) {
+    var byRows = metric === "n_r";
+    var rows = D.visitType.map(function (r) {
+      return { label: r.label, value: byRows ? r.value_r : r.value, color: r.color, tag: r.tag, conceptId: r.conceptId };
+    });
+    if (byRows) rows.sort(function (a, b) { return b.value - a.value; });
+    renderBarlist("chart-visittype", rows, { wide: true, suffix: byRows ? "visits" : "patients" });
+    document.getElementById("title-visittype").textContent = byRows ? "visits by visit concept" : "patients by visit concept";
+    document.getElementById("n-visittype").textContent = byRows ? "n_r=" + fmt(D.tiles.visits) : "n=" + fmt(D.tiles.patients);
+    document.getElementById("note-visittype").textContent = byRows
+      ? "visits (n_r) of each resolved concept"
+      : "distinct patients (n) with at least one visit of each resolved concept";
+  });
 
   // ---------------- note nlp ----------------
   (function () {
@@ -825,27 +894,39 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
     });
   })();
 
-  // ---------------- top concept lists (ranked by distinct patients, n) ----------------
-  renderBarlist("chart-condition", D.topConcepts.condition, { wide: true, suffix: "patients" });
-  renderBarlist("chart-drug", D.topConcepts.drug, { wide: true, suffix: "patients" });
-  renderBarlist("chart-procedure", D.topConcepts.procedure, { wide: true, suffix: "patients" });
-  renderBarlist("chart-measurement", D.topConcepts.measurement, { wide: true, suffix: "patients" });
-
-  document.getElementById("note-measurement-top").textContent =
-    "n saturates at " + fmt(D.tiles.patients) + " — ranking among tied concepts comes from row count (n_r)";
+  // ---------------- top concept lists (ranked by distinct patients n, or by records n_r) ----------------
+  wireMetricToggle("toggle-top-concepts", function (metric) {
+    var byRows = metric === "n_r";
+    var lists = byRows ? D.topConceptsR : D.topConcepts;
+    var suffix = byRows ? "records" : "patients";
+    ["condition", "drug", "procedure", "measurement"].forEach(function (k) {
+      renderBarlist("chart-" + k, lists[k], { wide: true, suffix: suffix });
+    });
+    document.getElementById("note-top-concepts").textContent = byRows
+      ? "ranked by record count (n_r), top 6 per domain"
+      : "ranked by distinct patient count (n), top 6 per domain";
+    var note = document.getElementById("note-measurement-top");
+    note.textContent = byRows ? "" : "n saturates at " + fmt(D.tiles.patients) + " — ranking among tied concepts comes from row count (n_r)";
+    note.hidden = byRows;
+  });
 
   // ---------------- small-multiple area charts ----------------
   var years = D.yearly.years;
   var domains = D.yearly.domains;
 
-  document.getElementById("note-temporal").textContent =
-    "distinct patients (n) with at least one event per calendar year, " + years[0] + "–" + years[years.length - 1] +
-    " · " + years[years.length - 1] + " is a partial year (cut off at the stats-run date)";
-
   var W = 220, H = 92, PAD_L = 4, PAD_R = 4, PAD_T = 6, PAD_B = 16;
   var host = document.getElementById("chart-multiples");
 
-  domains.forEach(function (d) {
+  wireMetricToggle("toggle-temporal", function (metric) {
+  var byRows = metric === "n_r";
+  host.textContent = "";
+  document.getElementById("note-temporal").textContent =
+    (byRows ? "records (n_r) per calendar year, " : "distinct patients (n) with at least one event per calendar year, ") +
+    years[0] + "–" + years[years.length - 1] +
+    " · " + years[years.length - 1] + " is a partial year (cut off at the stats-run date)";
+
+  domains.forEach(function (domain) {
+    var d = { title: domain.title, color: domain.color, data: byRows ? domain.data_r : domain.data };
     var card = el("div", "card mult-card", host);
     var titleRow = el("div", null, card);
     titleRow.style.display = "flex";
@@ -859,7 +940,7 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
     totalEl.textContent = fmtCompact(max);
 
     var sub = el("div", "mult-sub", card);
-    sub.textContent = max > 0 ? "peak " + fmt(max) + " pts · " + peakYear : "no events in this table";
+    sub.textContent = max > 0 ? "peak " + fmt(max) + (byRows ? " records · " : " pts · ") + peakYear : "no events in this table";
 
     var wrapDiv = el("div", "mult-svg-wrap", card);
     var innerW = W - PAD_L - PAD_R;
@@ -935,10 +1016,11 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
         var scale = rect.width / W;
         tip.style.left = (rect.left - wrapRect.left + p[0] * scale) + "px";
         tip.style.top = (rect.top - wrapRect.top + p[1] * scale - 6) + "px";
-        tip.innerHTML = "<b>" + fmt(d.data[i]) + "</b> patients &middot; " + years[i] + (i === years.length - 1 ? " (partial)" : "");
+        tip.innerHTML = "<b>" + fmt(d.data[i]) + "</b> " + (byRows ? "records" : "patients") + " &middot; " + years[i] + (i === years.length - 1 ? " (partial)" : "");
         tip.style.opacity = 1;
       }
     });
+  });
   });
 
   // ---------------- treemaps: concept share by table ----------------
@@ -1039,9 +1121,11 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       var btnNr = el("button", "active", toggle);
       btnNr.textContent = "n_r";
       btnNr.type = "button";
+      btnNr.title = "n_r: records (rows in the table)";
       var btnN = el("button", null, toggle);
       btnN.textContent = "n";
       btnN.type = "button";
+      btnN.title = "n: distinct patients";
 
       var sub = el("div", "tm-sub", card);
       var wrapDiv = el("div", "tm-svg-wrap", card);
