@@ -877,6 +877,18 @@ def extract_source_result_apple_cda(xml_doc, source_person_id, source_cda_file_n
                         if "value" in grandchild.attrib:
                             source_result_dict["s_obtained_datetime"] = clean_datetime(grandchild.attrib["value"])
 
+                # Apple Health gives the time in effectiveTime/low. Other documents give it as a value
+                # attribute on effectiveTime itself. The attribute is read when low gave no time, and it is
+                # kept only when clean_datetime returns a datetime, so a value clean_datetime cannot read
+                # leaves the reading without a time, as before.
+                if not source_result_dict["s_obtained_datetime"] and child.attrib.get("value"):
+                    try:
+                        attribute_datetime = clean_datetime(child.attrib["value"])
+                    except ValueError:
+                        attribute_datetime = None
+                    if isinstance(attribute_datetime, datetime.datetime):
+                        source_result_dict["s_obtained_datetime"] = attribute_datetime
+
             elif child.tag == ext("code"):
                 code_dict = code_to_dict(child)
                 source_result_dict["s_code"] = code_dict["s_code"]

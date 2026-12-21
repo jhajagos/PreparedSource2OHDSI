@@ -719,5 +719,104 @@ class TestAppleFallbackType(unittest.TestCase):
         self.assertFalse(has_apple_health_export_header(parse_xml_file(current_directory / CCDA_SAMPLE)))
 
 
+class TestAppleEffectiveTime(unittest.TestCase):
+    """The Apple Health extractor reads effectiveTime/low first and falls back to effectiveTime's
+    value attribute. The repository samples are synthetic, and the single-reading documents made
+    here are synthetic too: their id, dates and value are invented."""
+
+    SYNTHETIC_READING_XML = """
+    <ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <entry>
+        <organizer classCode="CLUSTER" moodCode="EVN">
+          <code code="46680005" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT" displayName="Vital signs"/>
+          <component>
+            <observation classCode="OBS" moodCode="EVN">
+              <id root="synthetic-reading-0001"/>
+              <code code="0000-0" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Synthetic reading"/>
+              {effective_time}
+              <value xsi:type="PQ" value="987" unit="synthetic-unit"/>
+            </observation>
+          </component>
+        </organizer>
+      </entry>
+    </ClinicalDocument>
+    """
+
+    def _extract_synthetic_reading(self, effective_time):
+        document = self.SYNTHETIC_READING_XML.replace("{effective_time}", effective_time)
+        xml_doc = et.ElementTree(et.fromstring(document))
+        return extract_source_result_apple_cda(xml_doc, "synthetic-person", "synthetic.xml")
+
+    def test_apple_sample_times_come_from_low(self):
+        path = SYNTHETIC_APPLE_SAMPLE
+        doc = parse_xml_file(current_directory / path)
+        spid = generate_patient_identifier("samples/synthetic_apple_health", salt="spectacular")
+
+        vital_results = extract_source_result_apple_cda(doc, spid, path)
+        lab_results = extract_source_result_apple_cda(doc, spid, path, snomed_code="386053000")
+
+        self.assertEqual(2, len(vital_results))
+        self.assertEqual(1, len(lab_results))
+        self.assertEqual(["2024-01-01 08:00:00+00:00", "2024-01-01 07:15:00+00:00"],
+                         [str(result["s_obtained_datetime"]) for result in vital_results])
+        self.assertEqual(["2024-01-02 07:30:00+00:00"],
+                         [str(result["s_obtained_datetime"]) for result in lab_results])
+
+    def test_value_attribute_is_read_when_there_is_no_low(self):
+        doc = parse_xml_file(current_directory / CCDA_SAMPLE)
+        results = extract_source_result_apple_cda(doc, "synthetic-person", CCDA_SAMPLE)
+
+        self.assertEqual(7, len(results))
+        self.assertEqual(["2013-07-10 22:00:00-05:00"] * 7,
+                         [str(result["s_obtained_datetime"]) for result in results])
+
+    def test_low_wins_over_the_value_attribute(self):
+        results = self._extract_synthetic_reading(
+            '<effectiveTime value="20991231235959+0000"><low value="20000102030405+0000"/></effectiveTime>')
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("2000-01-02 03:04:05+00:00", str(results[0]["s_obtained_datetime"]))
+
+    def test_low_without_a_value_falls_back_to_the_value_attribute(self):
+        results = self._extract_synthetic_reading(
+            '<effectiveTime value="20300102030405+0000"><low nullFlavor="UNK"/></effectiveTime>')
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("2030-01-02 03:04:05+00:00", str(results[0]["s_obtained_datetime"]))
+
+    def test_low_with_an_empty_value_falls_back_to_the_value_attribute(self):
+        results = self._extract_synthetic_reading(
+            '<effectiveTime value="20300102030405+0000"><low value=""/></effectiveTime>')
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("2030-01-02 03:04:05+00:00", str(results[0]["s_obtained_datetime"]))
+
+    def test_low_is_kept_across_two_effective_time_elements(self):
+        low_first = self._extract_synthetic_reading(
+            '<effectiveTime><low value="20000102030405+0000"/></effectiveTime>'
+            '<effectiveTime value="20991231235959+0000"/>')
+        low_second = self._extract_synthetic_reading(
+            '<effectiveTime value="20991231235959+0000"/>'
+            '<effectiveTime><low value="20000102030405+0000"/></effectiveTime>')
+
+        for results in (low_first, low_second):
+            self.assertEqual(1, len(results))
+            self.assertEqual("2000-01-02 03:04:05+00:00", str(results[0]["s_obtained_datetime"]))
+
+    def test_value_attribute_that_clean_datetime_cannot_read_leaves_no_time(self):
+        # clean_datetime raises on the first value and returns the other two unchanged
+        for value in ("20300102030405.125+0000", "2030", "   "):
+            results = self._extract_synthetic_reading('<effectiveTime value="%s"/>' % value)
+
+            self.assertEqual(1, len(results))
+            self.assertIsNone(results[0]["s_obtained_datetime"])
+
+    def test_reading_without_a_time_has_none(self):
+        results = self._extract_synthetic_reading("")
+
+        self.assertEqual(1, len(results))
+        self.assertIsNone(results[0]["s_obtained_datetime"])
+
+
 if __name__ == '__main__':
     unittest.main()
