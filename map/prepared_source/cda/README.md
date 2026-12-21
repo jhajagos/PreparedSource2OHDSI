@@ -103,6 +103,9 @@ mapper uses first:
 | Ethnicity `2135-2`, `2186-5` | `Hispanic`, `Not Hispanic` (`ohdsi.ethnicity`) | 38003563, 38003564 |
 
 Other codes, such as the detailed CDC race codes or gender `UN`, leave the `m_` fields empty and map to 0.
+A measured value (`PQ`) of `00`, or any other run of two or more zeros, is written as an empty
+`s_result_numeric`: some EHRs record it where no measurement was taken, and read as 0 it would be a
+body temperature of 0 °F. The row keeps its code, time and unit.
 
 ### Reading from a read-only location, one folder per patient
 

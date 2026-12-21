@@ -112,6 +112,23 @@ class TestPSConversion(unittest.TestCase):
         self.assertIsNone(person(s_gender_code="UN", s_gender_code_type_oid="2.16.840.1.113883.5.1")["m_gender_code"])
         self.assertIsNone(person(s_race_code="2106-3", s_race_code_type_oid="2.16.840.1.113883.5.104")["m_race_code"])
         self.assertIsNone(person(s_gender_code="M")["m_gender_code"])
+    def test_numeric_value_reads_zeros_as_null(self):
+        from ..cda_to_prepared_source_fragments import numeric_value
+        for placeholder in ("00", "000", " 00 "):
+            self.assertIsNone(numeric_value(placeholder))
+        for number in ("0", "0.0", "0.01", "97.3", "100", "007"):
+            self.assertEqual(number, numeric_value(number))
+        self.assertIsNone(numeric_value(None))
+
+    def test_vital_sign_recorded_as_00_has_no_numeric_value(self):
+        # Some EHRs write value="00" where no measurement was taken: the row is kept, without a value
+        text = (current_directory / self.file_name).read_text(encoding="utf-8")
+        self.assertEqual(1, text.count('value="178" unit="cm"'))
+        doc = et.ElementTree(et.fromstring(text.replace('value="178" unit="cm"', 'value="00" unit="cm"').encode("utf-8")))
+        results = extract_vitals_source_result_ccda(doc, self.spid, self.file_name)
+        by_unit = {r["s_result_unit"]: r for r in results}
+        self.assertIsNone(by_unit["cm"]["s_result_numeric"])
+        self.assertEqual("82", by_unit["kg"]["s_result_numeric"])
 
     def test_extract_source_vitals(self):
 

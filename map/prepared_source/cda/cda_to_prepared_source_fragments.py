@@ -1,4 +1,5 @@
 import xml.etree.ElementTree as et
+import re
 import hashlib
 import os
 import pathlib
@@ -117,6 +118,18 @@ def add_omop_person_codes(source_person_dict):
             source_person_dict[f"m_{field}_code_type"] = code_type
             source_person_dict[f"m_{field}_code_type_oid"] = code_type_oid
     return source_person_dict
+ZEROS_PLACEHOLDER = re.compile(r"^0{2,}$")
+
+
+def numeric_value(value):
+    """The value of a physical quantity (PQ), or None when it is not a number. Some EHRs write "00" (two or
+    more zeros, nothing else) where no measurement was taken; it is not a number, so it is kept as null
+    rather than read as 0."""
+    if value is None:
+        return None
+    if ZEROS_PLACEHOLDER.match(value.strip()):
+        return None
+    return value
 
 
 def extract_source_person_ccda(xml_doc, source_person_id, source_cda_file_name):
@@ -699,7 +712,7 @@ def extract_labs_source_result_ccda(xml_doc, source_person_id, source_cda_file_n
                         if value_type == "PQ":
 
                             if "value" in child.attrib:
-                                source_result_dict["s_result_numeric"] = child.attrib["value"]
+                                source_result_dict["s_result_numeric"] = numeric_value(child.attrib["value"])
 
                             if "unit" in child.attrib:
                                 source_result_dict["s_result_unit"] = child.attrib["unit"]
@@ -880,7 +893,7 @@ def extract_vitals_source_result_ccda(xml_doc, source_person_id, source_cda_file
                     if value_type == "PQ":
 
                         if "value" in child.attrib:
-                            source_result_dict["s_result_numeric"] = child.attrib["value"]
+                            source_result_dict["s_result_numeric"] = numeric_value(child.attrib["value"])
 
                         if "unit" in child.attrib:
                             source_result_dict["s_result_unit"] = child.attrib["unit"]
@@ -939,7 +952,7 @@ def extract_source_result_apple_cda(xml_doc, source_person_id, source_cda_file_n
                     if value_type == "PQ":
 
                         if "value" in child.attrib:
-                            source_result_dict["s_result_numeric"] = child.attrib["value"]
+                            source_result_dict["s_result_numeric"] = numeric_value(child.attrib["value"])
 
                         if "unit" in child.attrib:
                             source_result_dict["s_result_unit"] = child.attrib["unit"]
