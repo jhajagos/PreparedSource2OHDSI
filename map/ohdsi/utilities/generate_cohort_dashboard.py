@@ -116,7 +116,7 @@ def top_n_by(rows, key, n):
     return sorted(rows, key=lambda r: -as_int(r[key]))[:n]
 
 
-def suppress_and_merge(rows, n_col, label_fn, threshold):
+def suppress_and_merge(rows, n_col, label_fn, threshold, r_col=None):
     """Small-cell suppression for a categorical breakdown (gender/race/ethnicity/visit
     type/...). Any row whose distinct-patient count is below `threshold` is pulled out
     and folded into a single aggregate "Suppressed" bucket instead of ever displaying
@@ -128,31 +128,41 @@ def suppress_and_merge(rows, n_col, label_fn, threshold):
     control -- it does not protect against differencing attacks across multiple
     dashboard releases from overlapping cohorts. Have your IRB/DUA owner confirm the
     threshold and this approach before relying on it for a real-data report.
+
+    With r_col (a row count such as n_r), each entry is (label, n, n_r): the row counts follow
+    their groups, so a suppressed group's rows go to the same bucket as its patients.
     """
+    def entry(label, n, n_r):
+        return (label, n, n_r) if r_col else (label, n)
+
+    def rows_of(r):
+        return as_int(r[r_col]) if r_col else 0
+
     if threshold <= 0:
-        return [(label_fn(r), as_int(r[n_col])) for r in rows]
-    kept, suppressed_n, suppressed_groups = [], 0, 0
+        return [entry(label_fn(r), as_int(r[n_col]), rows_of(r)) for r in rows]
+    kept, suppressed_n, suppressed_r, suppressed_groups = [], 0, 0, 0
     for r in rows:
         n = as_int(r[n_col])
         if n < threshold:
             suppressed_n += n
+            suppressed_r += rows_of(r)
             suppressed_groups += 1
         else:
-            kept.append((label_fn(r), n))
+            kept.append(entry(label_fn(r), n, rows_of(r)))
     if suppressed_groups and suppressed_n >= threshold:
         label = f"Suppressed (n<{threshold}, {suppressed_groups} group{'s' if suppressed_groups != 1 else ''})"
-        kept.append((label, suppressed_n))
+        kept.append(entry(label, suppressed_n, suppressed_r))
     elif suppressed_groups:
         # even the merged bucket doesn't clear the threshold -- fold it into the
         # largest kept group rather than displaying a still-small aggregate count
         label = "Suppressed (folded into largest group)"
         if kept:
             kept.sort(key=lambda p: -p[1])
-            biggest_label, biggest_n = kept[0]
-            kept[0] = (biggest_label + f" (incl. {suppressed_groups} suppressed cell{'s' if suppressed_groups != 1 else ''})",
-                       biggest_n + suppressed_n)
+            biggest = kept[0]
+            kept[0] = entry(biggest[0] + f" (incl. {suppressed_groups} suppressed cell{'s' if suppressed_groups != 1 else ''})",
+                            biggest[1] + suppressed_n, (biggest[2] if r_col else 0) + suppressed_r)
         else:
-            kept.append((label, suppressed_n))
+            kept.append(entry(label, suppressed_n, suppressed_r))
     return kept
 
 
@@ -389,11 +399,14 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
             ethnicity_rows, "n", lambda r: r["ethnicity_concept_name"], min_cell_size)),
     }
 
-    visit_type = colorize(suppress_and_merge(
-        visit_type_rows, "n", lambda r: r["visit_concept_name"], min_cell_size), palette=VISIT_TYPE_PALETTE)
+    visit_type_groups = suppress_and_merge(
+        visit_type_rows, "n", lambda r: r["visit_concept_name"], min_cell_size, r_col="n_r")
+    visit_type = colorize([(label, n) for label, n, _ in visit_type_groups], palette=VISIT_TYPE_PALETTE)
     visit_concept_ids = {r["visit_concept_name"]: r["visit_concept_id"] for r in visit_type_rows}
     mapped_visit_labels = {"Non-hospital institution Visit", "Telehealth", "Home Visit"}
+    visit_rows_by_label = {label: n_r for label, _, n_r in visit_type_groups}  # colorize sorts, so match by label
     for entry in visit_type:
+        entry["value_r"] = visit_rows_by_label[entry["label"]]
         entry["conceptId"] = as_concept_id(visit_concept_ids.get(entry["label"]))
         if entry["label"] in mapped_visit_labels:
             entry["tag"] = "MAPPED"
@@ -445,14 +458,20 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
     # pool entirely -- a rare concept never gets a labeled bar showing its small n,
     # it just doesn't appear (no aggregate "other" needed here; this list is a top-6
     # highlight, not an accounting of the whole domain the way the treemaps are).
-    def top6_by_n(rows, name_col, id_col):
+    def top6_by(rows, name_col, id_col, metric="n"):
+        """The top 6 concepts by distinct patients (metric "n", ties broken by rows) or by rows ("n_r", ties
+        broken by patients); value is the ranking count. Both rankings draw from the same eligible concepts."""
+        other = "n_r" if metric == "n" else "n"
         eligible = [r for r in rows if as_int(r["n"]) >= min_cell_size] if min_cell_size > 0 else rows
-        rows_sorted = sorted(eligible, key=lambda r: (-as_int(r["n"]), -as_int(r["n_r"])))
+        rows_sorted = sorted(eligible, key=lambda r: (-as_int(r[metric]), -as_int(r[other])))
         return [
-            {"label": short_name(r[name_col]), "value": as_int(r["n"]), "color": color_s(1),
+            {"label": short_name(r[name_col]), "value": as_int(r[metric]), "color": color_s(1),
              "conceptId": as_concept_id(r[id_col])}
             for r in rows_sorted[:6]
         ]
+
+    def top6_by_n(rows, name_col, id_col):
+        return top6_by(rows, name_col, id_col, "n")
 
     condition_concepts = read_csv(p("condition_concepts_count"))
     procedure_concepts = read_csv(p("procedure_concepts_count"))
@@ -467,6 +486,12 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
         "drug": top6_by_n(drug_concepts, "concept_name", "drug_concept_id"),
         "procedure": top6_by_n(procedure_concepts, "procedure_concept_name", "procedure_concept_id"),
         "measurement": top6_by_n(measurement_concepts, "measurement_concept_name", "measurement_concept_id"),
+    }
+    top_concepts_r = {
+        "condition": top6_by(condition_concepts, "condition_concept_name", "condition_concept_id", "n_r"),
+        "drug": top6_by(drug_concepts, "concept_name", "drug_concept_id", "n_r"),
+        "procedure": top6_by(procedure_concepts, "procedure_concept_name", "procedure_concept_id", "n_r"),
+        "measurement": top6_by(measurement_concepts, "measurement_concept_name", "measurement_concept_id", "n_r"),
     }
 
     # ---------------- temporal coverage ----------------
@@ -486,6 +511,7 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
         yearly_domains.append({
             "key": key, "title": title, "color": color,
             "data": year_series(rows, year_col, "n", years),
+            "data_r": year_series(rows, year_col, "n_r", years),
         })
 
     # ---------------- treemaps: top 10 by n_r + "other" bucket per table ----------------
@@ -678,6 +704,7 @@ def build_data(stats_dir, hash_id, source_label, min_cell_size=0, top_measuremen
         "visitType": visit_type,
         "dataQuality": data_quality,
         "topConcepts": top_concepts,
+        "topConceptsR": top_concepts_r,
         "yearly": {"years": years, "domains": yearly_domains},
         "domainOverview": domain_overview,
         "treemaps": treemaps,
