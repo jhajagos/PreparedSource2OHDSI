@@ -257,3 +257,73 @@ def attach_catalog_dict(spark_ptr, table_catalog, domains_to_exclude=None):
       db_cat[domain][table].createOrReplaceTempView(table)
 
   return db_cat
+
+# A user's own drug code mappings: a CSV with one row per source code. Each row sets the m_drug_code fields of
+# the source_medication rows with that s_drug_code and s_drug_code_type_oid; the mapper tries the m_ code first,
+# so the row maps to the user's chosen concept while drug_source_value keeps the source code and name.
+USER_DRUG_CODE_MAPPING_KEY_COLUMNS = ["s_drug_code", "s_drug_code_type_oid"]
+USER_DRUG_CODE_MAPPING_VALUE_COLUMNS = ["m_drug_code", "m_drug_code_type", "m_drug_code_type_oid"]
+USER_DRUG_CODE_MAPPING_OPTIONAL_COLUMNS = ["m_drug_text", "comment"]
+
+
+def read_user_drug_code_mappings(file_name):
+    """Read and check a user's drug code mappings CSV; returns a list of row dicts.
+
+    Required columns: s_drug_code, s_drug_code_type_oid, m_drug_code, m_drug_code_type, m_drug_code_type_oid.
+    Optional: m_drug_text, comment. Each required field must be filled in, and a source code may be mapped once.
+    """
+    required = USER_DRUG_CODE_MAPPING_KEY_COLUMNS + USER_DRUG_CODE_MAPPING_VALUE_COLUMNS
+    with open(file_name, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        header = [c.strip() for c in (reader.fieldnames or [])]
+        missing = [c for c in required if c not in header]
+        if missing:
+            raise ValueError(f"Drug code mappings file '{file_name}' is missing the column(s) {missing}; "
+                             f"it needs {required}")
+        rows = []
+        seen = {}
+        for line_number, raw_row in enumerate(reader, start=2):
+            row = {(k or "").strip(): (v or "").strip() for k, v in raw_row.items()}
+            if not any(row.get(c) for c in required):  # a blank line
+                continue
+            empty = [c for c in required if not row.get(c)]
+            if empty:
+                raise ValueError(f"Drug code mappings file '{file_name}', line {line_number}: {empty} must be filled in")
+            key = tuple(row[c] for c in USER_DRUG_CODE_MAPPING_KEY_COLUMNS)
+            if key in seen:
+                raise ValueError(f"Drug code mappings file '{file_name}', line {line_number}: {key} is already "
+                                 f"mapped on line {seen[key]}")
+            seen[key] = line_number
+            rows.append({c: row.get(c) or None for c in required + ["m_drug_text"]})
+    return rows
+
+
+def apply_user_drug_code_mappings(spark_ptr, source_medication_sdf, mapping_rows):
+    """Set the m_drug_code fields (and m_drug_text, when the mapping gives one) of the source_medication rows whose
+    s_drug_code and s_drug_code_type_oid are in mapping_rows; other rows are unchanged"""
+    if not mapping_rows:
+        return source_medication_sdf
+
+    columns = USER_DRUG_CODE_MAPPING_KEY_COLUMNS + USER_DRUG_CODE_MAPPING_VALUE_COLUMNS + ["m_drug_text"]
+    schema = StructType([StructField(c, StringType(), True) for c in columns])
+    mappings_sdf = spark_ptr.createDataFrame([[r[c] for c in columns] for r in mapping_rows], schema=schema)
+    mappings_sdf = mappings_sdf.select(*[F.col(c).alias("u_" + c) for c in columns])
+
+    original_columns = source_medication_sdf.columns
+    sdf = source_medication_sdf
+    for c in USER_DRUG_CODE_MAPPING_VALUE_COLUMNS + ["m_drug_text"]:
+        if c not in sdf.columns:
+            sdf = sdf.withColumn(c, F.lit(None).cast(StringType()))
+
+    join_condition = [F.col(c).cast(StringType()) == F.col("u_" + c) for c in USER_DRUG_CODE_MAPPING_KEY_COLUMNS]
+    sdf = sdf.join(F.broadcast(mappings_sdf), on=join_condition, how="left_outer")
+
+    matched = F.col("u_m_drug_code").isNotNull()
+    for c in USER_DRUG_CODE_MAPPING_VALUE_COLUMNS:
+        sdf = sdf.withColumn(c, F.when(matched, F.col("u_" + c)).otherwise(F.col(c).cast(StringType())))
+    sdf = sdf.withColumn("m_drug_text", F.when(matched & F.col("u_m_drug_text").isNotNull(), F.col("u_m_drug_text"))
+                         .otherwise(F.col("m_drug_text").cast(StringType())))
+
+    output_columns = original_columns + [c for c in USER_DRUG_CODE_MAPPING_VALUE_COLUMNS + ["m_drug_text"]
+                                         if c not in original_columns]
+    return sdf.select(*output_columns)
