@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 import xml.etree.ElementTree as et
+from preparedsource2ohdsi.prepared_source import SourceResultObject
 from ..cda_to_prepared_source_fragments import (generate_patient_identifier, generate_encounter_identifier,
                                                 parse_xml_file,
                                                 extract_source_medication_ccda, extract_labs_source_result_ccda,
@@ -816,6 +817,68 @@ class TestAppleEffectiveTime(unittest.TestCase):
 
         self.assertEqual(1, len(results))
         self.assertIsNone(results[0]["s_obtained_datetime"])
+
+
+class TestAppleResultName(unittest.TestCase):
+    """The Apple Health extractor writes a reading's displayName to s_name, and its fragment files
+    have only the defined result columns. The repository sample used here is synthetic."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp_dir, True)
+        self.sample = pathlib.Path(self.tmp_dir) / os.path.basename(SYNTHETIC_APPLE_SAMPLE)
+        shutil.copy(current_directory / SYNTHETIC_APPLE_SAMPLE, self.sample)
+
+    def _source_result_files(self):
+        fragment_dir = pathlib.Path(self.tmp_dir) / "output" / "ps_frags"
+        return sorted(fragment_dir.glob("source_result.*.csv"))
+
+    def _fragment_rows(self, pattern):
+        rows = []
+        for fragment in sorted((pathlib.Path(self.tmp_dir) / "output" / "ps_frags").glob(pattern)):
+            with open(fragment, newline="", encoding="utf-8") as csv_file:
+                rows += list(csv.DictReader(csv_file))
+        return rows
+
+    def test_display_name_goes_to_s_name(self):
+        path = SYNTHETIC_APPLE_SAMPLE
+        doc = parse_xml_file(current_directory / path)
+        spid = generate_patient_identifier("samples/synthetic_apple_health", salt="spectacular")
+
+        vital_results = extract_source_result_apple_cda(doc, spid, path)
+        lab_results = extract_source_result_apple_cda(doc, spid, path, snomed_code="386053000")
+        results = vital_results + lab_results
+
+        self.assertEqual(3, len(results))
+        self.assertEqual({"2339-0": "Glucose [Mass/volume] in Blood",
+                          "8867-4": "Heart rate",
+                          "29463-7": "Body weight"},
+                         {result["s_code"]: result["s_name"] for result in results})
+        for result in results:
+            self.assertNotIn("s_text", result)
+
+    def test_fragment_file_has_only_the_defined_columns(self):
+        main(self.tmp_dir, "spectacular")
+
+        expected_header = list(SourceResultObject().dict_template().keys())
+        self.assertEqual(50, len(expected_header))
+        result_files = self._source_result_files()
+        self.assertEqual(2, len(result_files))
+        for fragment in result_files:
+            with open(fragment, newline="", encoding="utf-8") as csv_file:
+                header = next(csv.reader(csv_file))
+            self.assertEqual(expected_header, header)
+
+    def test_first_reading_without_a_display_name_is_written(self):
+        text = self.sample.read_text(encoding="utf-8")
+        self.assertEqual(1, text.count('displayName="Heart rate"'))
+        self.sample.write_text(text.replace('displayName="Heart rate"', ""), encoding="utf-8")
+
+        main(self.tmp_dir, "spectacular")
+
+        rows = self._fragment_rows("source_result.vital.apple.*.csv")
+        self.assertEqual(2, len(rows))
+        self.assertEqual(["", "Body weight"], [row["s_name"] for row in rows])
 
 
 if __name__ == '__main__':

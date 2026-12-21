@@ -896,7 +896,7 @@ def extract_source_result_apple_cda(xml_doc, source_person_id, source_cda_file_n
                 source_result_dict["s_code_type_oid"] = code_dict["s_code_type_oid"]
 
                 if "displayName" in child.attrib:
-                    source_result_dict["s_text"] = child.attrib["displayName"]
+                    source_result_dict["s_name"] = child.attrib["displayName"]
 
             elif child.tag == ext("value"):
                 if "{http://www.w3.org/2001/XMLSchema-instance}type" in child.attrib:
