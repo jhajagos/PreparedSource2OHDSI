@@ -96,6 +96,21 @@ vital signs, conditions and notes. The combiner writes a row once when an earlie
 order, has the same values in every column except the ones that say where it came from (`s_source_system`,
 `s_id` and `m_binary_file_name`); the row kept has the first document's provenance. Rows that differ in
 anything else, such as the time, the value, the name or the reference range, are all kept.
+C-CDA codes gender with HL7 v3 AdministrativeGender (`2.16.840.1.113883.5.1`) and race and ethnicity with
+the CDC Race and Ethnicity code set (`2.16.840.1.113883.6.238`), which the OMOP vocabularies don't use.
+`source_person` keeps these codes in its `s_` fields and puts the OMOP codes in its `m_` fields, which the
+mapper uses first:
+
+| Source code | `m_` code | OMOP concept |
+|---|---|---|
+| Gender `M`, `F` | `M`, `F` (`2.16.840.1.113883.12.1`) | 8507 MALE, 8532 FEMALE |
+| Race `1002-5`, `2028-9`, `2054-5`, `2076-8`, `2106-3` | `1`–`5` (`ohdsi.race`) | 8657, 8515, 8516, 8557, 8527 |
+| Ethnicity `2135-2`, `2186-5` | `Hispanic`, `Not Hispanic` (`ohdsi.ethnicity`) | 38003563, 38003564 |
+
+Other codes, such as the detailed CDC race codes or gender `UN`, leave the `m_` fields empty and map to 0.
+A measured value (`PQ`) of `00`, or any other run of two or more zeros, is written as an empty
+`s_result_numeric`: some EHRs record it where no measurement was taken, and read as 0 it would be a
+body temperature of 0 °F. The row keeps its code, time and unit.
 
 ### Reading from a read-only location, one folder per patient
 

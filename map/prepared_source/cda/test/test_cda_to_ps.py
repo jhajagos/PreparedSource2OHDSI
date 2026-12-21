@@ -77,6 +77,59 @@ class TestPSConversion(unittest.TestCase):
 
         self.assertIsNotNone(result_0["s_gender_code"])
 
+    def test_extract_source_person_fills_omop_codes(self):
+        # The sample codes gender with HL7 v3 AdministrativeGender and race and ethnicity with the CDC code
+        # set, neither of which the mapper resolves: the m_ fields carry the OMOP codes.
+        person = extract_source_person_ccda(self.d1, self.spid, self.file_name)[0]
+        self.assertEqual(("M", "2.16.840.1.113883.5.1"), (person["s_gender_code"], person["s_gender_code_type_oid"]))
+        self.assertEqual(("Male", "M", "Administrative sex (HL7)", "2.16.840.1.113883.12.1"),
+                         (person["m_gender"], person["m_gender_code"], person["m_gender_code_type"],
+                          person["m_gender_code_type_oid"]))
+        self.assertEqual("2054-5", person["s_race_code"])
+        self.assertEqual(("Black or African American", "3", "Race", "ohdsi.race"),
+                         (person["m_race"], person["m_race_code"], person["m_race_code_type"],
+                          person["m_race_code_type_oid"]))
+        self.assertEqual("2186-5", person["s_ethnicity_code"])
+        self.assertEqual(("Not Hispanic or Latino", "Not Hispanic", "Ethnicity", "ohdsi.ethnicity"),
+                         (person["m_ethnicity"], person["m_ethnicity_code"], person["m_ethnicity_code_type"],
+                          person["m_ethnicity_code_type_oid"]))
+
+    def test_omop_person_codes_only_for_known_codes_and_code_systems(self):
+        from ..cda_to_prepared_source_fragments import add_omop_person_codes
+
+        def person(**source):
+            fields = ["gender", "race", "ethnicity"]
+            row = {f"{p}_{f}{s}": None for p in ("s", "m") for f in fields for s in ("", "_code", "_code_type", "_code_type_oid")}
+            row.update(source)
+            return add_omop_person_codes(row)
+
+        cdc = "2.16.840.1.113883.6.238"
+        self.assertEqual("5", person(s_race_code="2106-3", s_race_code_type_oid=cdc)["m_race_code"])
+        self.assertEqual("Hispanic", person(s_ethnicity_code="2135-2", s_ethnicity_code_type_oid=cdc)["m_ethnicity_code"])
+        self.assertEqual("F", person(s_gender_code="F", s_gender_code_type_oid="2.16.840.1.113883.5.1")["m_gender_code"])
+        # a detailed CDC race code, an undifferentiated gender, another code system or no code system: no m_ code
+        self.assertIsNone(person(s_race_code="2108-9", s_race_code_type_oid=cdc)["m_race_code"])
+        self.assertIsNone(person(s_gender_code="UN", s_gender_code_type_oid="2.16.840.1.113883.5.1")["m_gender_code"])
+        self.assertIsNone(person(s_race_code="2106-3", s_race_code_type_oid="2.16.840.1.113883.5.104")["m_race_code"])
+        self.assertIsNone(person(s_gender_code="M")["m_gender_code"])
+    def test_numeric_value_reads_zeros_as_null(self):
+        from ..cda_to_prepared_source_fragments import numeric_value
+        for placeholder in ("00", "000", " 00 "):
+            self.assertIsNone(numeric_value(placeholder))
+        for number in ("0", "0.0", "0.01", "97.3", "100", "007"):
+            self.assertEqual(number, numeric_value(number))
+        self.assertIsNone(numeric_value(None))
+
+    def test_vital_sign_recorded_as_00_has_no_numeric_value(self):
+        # Some EHRs write value="00" where no measurement was taken: the row is kept, without a value
+        text = (current_directory / self.file_name).read_text(encoding="utf-8")
+        self.assertEqual(1, text.count('value="178" unit="cm"'))
+        doc = et.ElementTree(et.fromstring(text.replace('value="178" unit="cm"', 'value="00" unit="cm"').encode("utf-8")))
+        results = extract_vitals_source_result_ccda(doc, self.spid, self.file_name)
+        by_unit = {r["s_result_unit"]: r for r in results}
+        self.assertIsNone(by_unit["cm"]["s_result_numeric"])
+        self.assertEqual("82", by_unit["kg"]["s_result_numeric"])
+
     def test_extract_source_vitals(self):
 
         results = extract_vitals_source_result_ccda(self.d1, self.spid, self.file_name)

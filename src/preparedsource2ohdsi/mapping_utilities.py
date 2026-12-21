@@ -60,27 +60,37 @@ def column_names_to_align_to(table_obj, output_table_obj, include_unmatched_colu
     return table_obj.select(*select_list)
 
 
-def load_true_csv_file(spark_ptr, file_path):
-    """Load a true CSV file delimited by a ','"""
+def load_true_csv_file(spark_ptr, file_path, is_string_column=None):
+    """Load a true CSV file delimited by a ','. Column types are inferred from the values; with
+    is_string_column, a function of the lower case column name, the columns it accepts are read as text
+    whatever they hold, so that a code such as 2106-3 is not read as a date or 5 as a number."""
 
     logging.info(f"Loading: '{file_path}'")
-    return spark_ptr.read.option("inferSchema", "true").\
-        option("header", "true"). \
+    reader = spark_ptr.read.option("header", "true"). \
         option("multiline", "true"). \
         option("quote", '"'). \
         option("escape", "\\") .\
-        option("escape", '"') .\
-        csv(file_path)
+        option("escape", '"')
+
+    inferred_sdf = reader.option("inferSchema", "true").csv(file_path)
+    if is_string_column is None:
+        return inferred_sdf
+
+    schema = StructType([StructField(field.name, StringType() if is_string_column(field.name.lower()) else field.dataType, True)
+                         for field in inferred_sdf.schema.fields])
+    return reader.schema(schema).csv(file_path)
 
 
-def load_csv_to_sparc_df_dict(spark_ptr, file_dict, file_type, base_path, extension, lowercase_columns=True):
+def load_csv_to_sparc_df_dict(spark_ptr, file_dict, file_type, base_path, extension, lowercase_columns=True,
+                              is_string_column=None):
     """Helper function for loading a dictionary of tables into Spark dataframe; spark_ptr is a pointer
-    to the spark instance"""
+    to the spark instance. is_string_column is passed to load_true_csv_file."""
     sdf_dict = {}
 
     for file_key in file_dict:
         if file_type in ("csv",):
-            sdf_dict[file_key] = load_true_csv_file(spark_ptr, base_path + file_dict[file_key] + extension)
+            sdf_dict[file_key] = load_true_csv_file(spark_ptr, base_path + file_dict[file_key] + extension,
+                                                    is_string_column=is_string_column)
             if lowercase_columns:
                 columns = sdf_dict[file_key].columns
                 select_list = []
