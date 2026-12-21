@@ -759,6 +759,12 @@ def extract_source_medication_ccda(xml_doc, source_person_id, source_cda_file_na
     result_list = []
     for element in root.iterfind(find_meds_xpath):
 
+        # negationInd="true" says the medication was not taken; with a code of "drug or medication" it is how
+        # C-CDA writes "no known medications". Neither is a drug exposure, so skip the entry.
+        element_negation = element.attrib.get("negationInd")
+        if element_negation is not None and element_negation.strip().lower() == "true":
+            continue
+
         source_med_dict = source_med_obj.dict_template()
         source_med_dict["s_person_id"] = source_person_id
         source_med_dict["s_source_system"] = f"c-cda/{clean_file_name(source_cda_file_name)}"
