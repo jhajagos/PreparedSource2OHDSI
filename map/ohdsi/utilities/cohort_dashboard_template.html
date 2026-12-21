@@ -1303,7 +1303,11 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       }
 
       var meanLine = el("div", "box-mean-line tabular", card);
-      meanLine.innerHTML = "median <b>" + fmtVal(d.p50) + "</b> &middot; mean <b>" + fmtVal(d.mean) + "</b> &middot; n=" + fmt(d.n);
+      meanLine.innerHTML = "median <b>" + fmtVal(d.p50) + "</b> &middot; mean <b>" + fmtVal(d.mean) + "</b>";
+      // sample size: the values behind the box (n_r) and the patients they come from (n)
+      var sizeLine = el("div", "box-mean-line tabular", card);
+      sizeLine.innerHTML = "<b>" + fmt(d.n_r) + "</b> " + (d.n_r === 1 ? "value" : "values") +
+        " &middot; <b>" + fmt(d.n) + "</b> " + (d.n === 1 ? "patient" : "patients");
 
       var wrapDiv = el("div", "box-svg-wrap", card);
       var innerW = BW - BPAD_L - BPAD_R;
@@ -1375,7 +1379,8 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
         tip.innerHTML =
           "min <b>" + fmtVal(d.min) + "</b> &middot; p05 <b>" + fmtVal(d.p05) + "</b> &middot; p25 <b>" + fmtVal(d.p25) + "</b><br>" +
           "median <b>" + fmtVal(d.p50) + "</b> &middot; mean <b>" + fmtVal(d.mean) + "</b><br>" +
-          "p75 <b>" + fmtVal(d.p75) + "</b> &middot; p95 <b>" + fmtVal(d.p95) + "</b> &middot; max <b>" + fmtVal(d.max) + "</b>";
+          "p75 <b>" + fmtVal(d.p75) + "</b> &middot; p95 <b>" + fmtVal(d.p95) + "</b> &middot; max <b>" + fmtVal(d.max) + "</b><br>" +
+          "n_r <b>" + fmt(d.n_r) + "</b> values &middot; n <b>" + fmt(d.n) + "</b> patients";
         tip.style.opacity = 1;
       }
     });
