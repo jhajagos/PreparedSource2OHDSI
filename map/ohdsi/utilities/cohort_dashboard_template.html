@@ -354,6 +354,21 @@
   .tm-toggle button.active { background: var(--accent); color: var(--accent-ink); }
   .tm-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .section-tools { display: flex; align-items: center; gap: 12px; }
+  .help {
+    margin: -6px 0 22px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .help summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .help summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .help dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 10px 0 4px; }
+  .help dt { font-family: "IBM Plex Mono", monospace; font-weight: 600; color: var(--ink); }
+  .help dd { margin: 0; line-height: 1.45; }
+  .help p { margin: 8px 0 0; line-height: 1.45; }
 
   .tm-svg-wrap { position: relative; }
   .tm-cell-label { pointer-events: none; }
@@ -486,6 +501,21 @@
 
   <div class="tiles" id="tiles"></div>
 
+  <details class="help" id="help-counts" open>
+    <summary>Reading the counts: n and n_r</summary>
+    <dl>
+      <dt>n</dt>
+      <dd><b>Distinct patients.</b> How many different people have at least one record of that kind. A patient
+        with fifty heart rate readings counts once, so n is never larger than the number of patients.</dd>
+      <dt>n_r</dt>
+      <dd><b>Records.</b> How many rows the OMOP table holds for it: every visit, condition, drug exposure or
+        measurement counts, so one patient can account for many.</dd>
+    </dl>
+    <p>Sections with an <b>n / n_r</b> switch show either count. n tells you how widespread something is across
+      patients; n_r tells you how much data there is. For a small cohort, or one person&rsquo;s record, n is
+      the same for almost everything and n_r is the more useful view.</p>
+  </details>
+
   <!-- ============ demographics + visit types + data quality ============ -->
   <section>
     <div class="section-head">
@@ -513,7 +543,7 @@
       <h2>Visit type resolution</h2>
       <div class="section-tools">
         <span class="section-note" id="note-visittype"></span>
-        <div class="tm-toggle" id="toggle-visittype" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true">n</button><button type="button" data-metric="n_r" aria-pressed="false">n_r</button></div>
+        <div class="tm-toggle" id="toggle-visittype" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true" title="n: distinct patients">n</button><button type="button" data-metric="n_r" aria-pressed="false" title="n_r: records (rows in the table)">n_r</button></div>
       </div>
     </div>
     <div class="grid-2">
@@ -534,7 +564,7 @@
       <h2>Temporal coverage by domain</h2>
       <div class="section-tools">
         <span class="section-note" id="note-temporal"></span>
-        <div class="tm-toggle" id="toggle-temporal" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true">n</button><button type="button" data-metric="n_r" aria-pressed="false">n_r</button></div>
+        <div class="tm-toggle" id="toggle-temporal" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true" title="n: distinct patients">n</button><button type="button" data-metric="n_r" aria-pressed="false" title="n_r: records (rows in the table)">n_r</button></div>
       </div>
     </div>
     <div class="grid-multiples" id="chart-multiples"></div>
@@ -566,7 +596,7 @@
       <h2>Top standard concepts by domain</h2>
       <div class="section-tools">
         <span class="section-note" id="note-top-concepts"></span>
-        <div class="tm-toggle" id="toggle-top-concepts" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true">n</button><button type="button" data-metric="n_r" aria-pressed="false">n_r</button></div>
+        <div class="tm-toggle" id="toggle-top-concepts" role="group" aria-label="Count patients (n) or records (n_r)"><button type="button" class="active" data-metric="n" aria-pressed="true" title="n: distinct patients">n</button><button type="button" data-metric="n_r" aria-pressed="false" title="n_r: records (rows in the table)">n_r</button></div>
       </div>
     </div>
     <div class="grid-concepts">
@@ -1091,9 +1121,11 @@ var COHORT_DATA = /*__COHORT_DATA_JSON__*/ null;
       var btnNr = el("button", "active", toggle);
       btnNr.textContent = "n_r";
       btnNr.type = "button";
+      btnNr.title = "n_r: records (rows in the table)";
       var btnN = el("button", null, toggle);
       btnN.textContent = "n";
       btnN.type = "button";
+      btnN.title = "n: distinct patients";
 
       var sub = el("div", "tm-sub", card);
       var wrapDiv = el("div", "tm-svg-wrap", card);
