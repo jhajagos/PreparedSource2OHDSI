@@ -10,6 +10,17 @@ import pprint
 logging.basicConfig(level=logging.INFO)
 
 
+# Codes, code systems, identifiers and keys are text even when every value looks like a number or a date:
+# CDC race 2106-3 reads as a date, OMOP race 5 as a number, and a code read one way in one table and another
+# way in the next cannot be compared.
+TEXT_COLUMN_SUFFIXES = ("_code", "_code_type", "_code_type_oid", "_id")
+
+
+def is_prepared_source_text_column(column_name):
+    """True for a prepared source column that is always read as text"""
+    return column_name.endswith(TEXT_COLUMN_SUFFIXES) or column_name.startswith("k_")
+
+
 def main(config, spark):
 
     prepared_source_map = {
@@ -57,13 +68,15 @@ def main(config, spark):
             source_tables[table] = source_table
 
     required_source_tables = {t: source_tables[t] for t in source_tables if t not in optional_tables}
-    loaded_tables_dict = mapping_utilities.load_csv_to_sparc_df_dict(spark, required_source_tables, "csv", prepared_source_csv_table_path, prepared_source_csv_extension)
+    loaded_tables_dict = mapping_utilities.load_csv_to_sparc_df_dict(spark, required_source_tables, "csv", prepared_source_csv_table_path, prepared_source_csv_extension,
+                                                                     is_string_column=is_prepared_source_text_column)
 
     for table in optional_tables:
         if table in source_tables:
             try:
                 loaded_tables_dict.update(mapping_utilities.load_csv_to_sparc_df_dict(spark, {table: source_tables[table]}, "csv",
-                                                                                    prepared_source_csv_table_path, prepared_source_csv_extension))
+                                                                                    prepared_source_csv_table_path, prepared_source_csv_extension,
+                                                                                    is_string_column=is_prepared_source_text_column))
             except AnalysisException:
                 logging.info(f"No CSV file for optional table '{table}'; staging it empty")
                 prepared_source_tables_to_exclude = prepared_source_tables_to_exclude + [table]

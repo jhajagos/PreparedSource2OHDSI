@@ -74,6 +74,50 @@ def clean_file_name(file_name):
 
 # cda = et.parse(cda_filename)
 # observations = list(cda.iterfind("./{urn:hl7-org:v3}entry/{urn:hl7-org:v3}organizer/{urn:hl7-org:v3}component/{urn:hl7-org:v3}observation"))
+# C-CDA codes gender with HL7 v3 AdministrativeGender and race and ethnicity with the CDC Race and
+# Ethnicity code set. The mapper finds no OMOP vocabulary for these, so the m_ fields carry the codes the
+# OMOP vocabularies use, in the same form as the Synthea mappings (map/prepared_source/synthea/mappings).
+HL7_V3_ADMINISTRATIVE_GENDER_OID = "2.16.840.1.113883.5.1"
+CDC_RACE_AND_ETHNICITY_OID = "2.16.840.1.113883.6.238"
+
+GENDER_TO_OMOP = {  # HL7 v3 code: (m_gender, m_gender_code); HL7 v2 table 0001 uses the same M and F
+    "M": ("Male", "M"),
+    "F": ("Female", "F"),
+}
+GENDER_OMOP_CODE_TYPE = ("Administrative sex (HL7)", "2.16.840.1.113883.12.1")
+
+CDC_RACE_TO_OMOP = {  # CDC code: (m_race, OMOP Race concept_code); the five OMB race categories
+    "1002-5": ("American Indian or Alaska Native", "1"),
+    "2028-9": ("Asian", "2"),
+    "2054-5": ("Black or African American", "3"),
+    "2076-8": ("Native Hawaiian or Other Pacific Islander", "4"),
+    "2106-3": ("White", "5"),
+}
+RACE_OMOP_CODE_TYPE = ("Race", "ohdsi.race")
+
+CDC_ETHNICITY_TO_OMOP = {  # CDC code: (m_ethnicity, OMOP Ethnicity concept_code)
+    "2135-2": ("Hispanic or Latino", "Hispanic"),
+    "2186-5": ("Not Hispanic or Latino", "Not Hispanic"),
+}
+ETHNICITY_OMOP_CODE_TYPE = ("Ethnicity", "ohdsi.ethnicity")
+
+
+def add_omop_person_codes(source_person_dict):
+    """Fill the m_ gender, race and ethnicity fields with OMOP codes when the source code is one of the
+    HL7 v3 gender or CDC race and ethnicity codes listed above. Other codes leave the m_ fields empty,
+    and the s_ fields are kept as they are."""
+    for field, oid, crosswalk, (code_type, code_type_oid) in [
+            ("gender", HL7_V3_ADMINISTRATIVE_GENDER_OID, GENDER_TO_OMOP, GENDER_OMOP_CODE_TYPE),
+            ("race", CDC_RACE_AND_ETHNICITY_OID, CDC_RACE_TO_OMOP, RACE_OMOP_CODE_TYPE),
+            ("ethnicity", CDC_RACE_AND_ETHNICITY_OID, CDC_ETHNICITY_TO_OMOP, ETHNICITY_OMOP_CODE_TYPE)]:
+        source_code = source_person_dict.get(f"s_{field}_code")
+        if source_person_dict.get(f"s_{field}_code_type_oid") == oid and source_code in crosswalk:
+            name, omop_code = crosswalk[source_code]
+            source_person_dict[f"m_{field}"] = name
+            source_person_dict[f"m_{field}_code"] = omop_code
+            source_person_dict[f"m_{field}_code_type"] = code_type
+            source_person_dict[f"m_{field}_code_type_oid"] = code_type_oid
+    return source_person_dict
 ZEROS_PLACEHOLDER = re.compile(r"^0{2,}$")
 
 
@@ -139,7 +183,7 @@ def extract_source_person_ccda(xml_doc, source_person_id, source_cda_file_name):
                         elif grandchild.tag == ext("birthTime"):
                             if "value" in grandchild.attrib:
                                 source_person_dict["s_birth_datetime"] = clean_datetime(grandchild.attrib["value"])
-    return [source_person_dict]
+    return [add_omop_person_codes(source_person_dict)]
 
 
 def extract_problems_source_condition_ccda(xml_doc, source_person_id, source_cda_file_name, snomed_code="55607006",
