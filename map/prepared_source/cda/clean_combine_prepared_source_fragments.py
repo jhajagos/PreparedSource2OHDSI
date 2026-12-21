@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import csv
 import pathlib
@@ -21,6 +22,21 @@ def write_row(cvr, row_dict,  header):
         position = header.index(column)
         row_to_write[position] = row_dict[column]
     cvr.writerow(row_to_write)
+
+
+# Columns that say where a row came from rather than what it says: the file (s_source_system), the
+# document's id (s_id) and the name of a note's extracted file (m_binary_file_name). A fact repeated in
+# several of a patient's documents differs only in these.
+PROVENANCE_COLUMNS = ("s_source_system", "s_id", "m_binary_file_name")
+
+
+def repeated_fact_key(row_dict, header):
+    """A digest of the row's values in header order, leaving out the provenance columns, so that rows that
+    say the same thing have the same key"""
+    # str(): the combiner sets some values itself, such as i_exclude = 1
+    values = ["" if row_dict.get(column) is None else str(row_dict[column]) for column in header
+              if column not in PROVENANCE_COLUMNS]
+    return hashlib.blake2b("\x1f".join(values).encode("utf-8"), digest_size=16).digest()
 
 
 def get_union_csv_file_header(csv_files):
@@ -129,6 +145,8 @@ def main(directories, output_directory=None):
             cdw = csv.writer(fw)
             cdw.writerow(source_header)
             i = 0
+            n_repeated = 0
+            seen_facts = set()
             for fragment in fragment_paths:
                 print(f"Reading '{fragment}'")
                 with open(fragment, "r", newline="", encoding="utf-8", errors="replace") as f:
@@ -213,10 +231,18 @@ def main(directories, output_directory=None):
                                 raise RuntimeError
 
 
+                        # A fact the patient's documents repeat is written once, with the provenance of the
+                        # first document (in file name order) that has it
+                        fact_key = repeated_fact_key(row_dict, source_header)
+                        if fact_key in seen_facts:
+                            n_repeated += 1
+                            continue
+                        seen_facts.add(fact_key)
+
                         write_row(cdw, row_dict, source_header)
                         i += 1
 
-            print(f"Writing {i} rows in '{source_path}'" )
+            print(f"Writing {i} rows in '{source_path}' ({n_repeated} repeated rows left out)")
 
     # Use the manifest's s_person_id rather than whatever row_dict happens to hold last -- some
     # tables (source_location, source_care_site, source_provider) have no s_person_id field at all,

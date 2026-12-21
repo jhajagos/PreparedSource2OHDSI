@@ -129,3 +129,78 @@ class TestMultiDirectoryCombine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRepeatedFacts(unittest.TestCase):
+    """A patient's documents often overlap, so the same result, condition or note is in several of them.
+    Such a fact is written once; rows that differ in anything but their provenance are all kept."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.mkdtemp()
+        self.person_id = "person-1"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def _combine(self, table_name, rows_by_document):
+        """rows_by_document: one list of rows per document, each written to its own fragment"""
+        output_root = os.path.join(self.tmp_dir, "output")
+        frag_dir = os.path.join(output_root, "ps_frags")
+        os.makedirs(frag_dir, exist_ok=True)
+        person_row = ps.SourcePersonObject().dict_template()
+        person_row["s_person_id"] = self.person_id
+        person_path = os.path.join(frag_dir, "source_person.csv")
+        _write_fragment_csv(person_path, [person_row])
+        manifest = {"s_person_id": self.person_id, "prepared_source": {},
+                    "fragments": {"source_person": [person_path], table_name: []}}
+        for i, rows in enumerate(rows_by_document):
+            path = os.path.join(frag_dir, f"{table_name}.doc{i}.csv")
+            _write_fragment_csv(path, rows)
+            manifest["fragments"][table_name].append(path)
+        with open(os.path.join(output_root, "s_files_generated.json"), "w") as fw:
+            json.dump(manifest, fw)
+
+        main(self.tmp_dir)
+        with open(os.path.join(output_root, "ps", f"{table_name}.csv"), newline="") as f:
+            return list(csv.DictReader(f))
+
+    def _result(self, document, value, **fields):
+        row = ps.SourceResultObject().dict_template()
+        row.update({"s_person_id": self.person_id, "s_code": "8310-5", "s_code_type_oid": "2.16.840.1.113883.6.1",
+                    "s_obtained_datetime": "2024-07-17 11:03:00", "s_result_numeric": value,
+                    "s_result_unit_code": "[degF]", "s_source_system": f"c-cda/p/{document}.xml",
+                    "s_id": f"{document}-id"})
+        row.update(fields)
+        return row
+
+    def test_a_result_in_two_documents_is_written_once_with_the_first_documents_provenance(self):
+        rows = self._combine("source_result", [[self._result("a", "97.3")], [self._result("b", "97.3")]])
+        self.assertEqual(1, len(rows))
+        self.assertEqual(("c-cda/p/a.xml", "a-id"), (rows[0]["s_source_system"], rows[0]["s_id"]))
+
+    def test_results_that_differ_in_what_they_say_are_all_kept(self):
+        rows = self._combine("source_result", [
+            [self._result("a", "97.3"), self._result("a", "97.6")],              # another value
+            [self._result("b", "97.3", s_obtained_datetime="2024-07-18 11:03:00"),  # another time
+             self._result("b", "97.3", s_name="Temperature")]])                    # another name
+        self.assertEqual(4, len(rows))
+
+    def test_a_note_in_two_documents_is_written_once(self):
+        def note(document):
+            row = ps.SourceNoteObject().dict_template()
+            row.update({"s_person_id": self.person_id, "s_note_datetime": "2024-07-17", "s_note_title": "Plan",
+                        "s_note_text": "Continue current medications.", "s_source_system": f"c-cda/p/{document}.xml",
+                        "s_id": f"{document}-id", "m_binary_file_name": f"{document}.pdf"})
+            return row
+        self.assertEqual(1, len(self._combine("source_note", [[note("a")], [note("b")]])))
+
+    def test_a_medication_without_dates_in_two_documents_is_written_once(self):
+        # The combiner marks a medication without dates i_exclude = 1, a number rather than text
+        def medication(document):
+            row = ps.SourceMedicationObject().dict_template()
+            row.update({"s_person_id": self.person_id, "s_drug_code": "197361",
+                        "s_drug_code_type_oid": "2.16.840.1.113883.6.88", "s_source_system": f"c-cda/p/{document}.xml"})
+            return row
+        rows = self._combine("source_medication", [[medication("a")], [medication("b")]])
+        self.assertEqual(1, len(rows))
+        self.assertEqual("1", rows[0]["i_exclude"])

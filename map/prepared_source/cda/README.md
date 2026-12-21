@@ -91,6 +91,11 @@ combine these files into a single file.
 python ./clean_combine_prepared_source_fragments.py -d /home/user/phr_data/jgh_documents/
 ```
 
+A patient's documents often overlap: two exports from the same practice can hold the same lab results,
+vital signs, conditions and notes. The combiner writes a row once when an earlier row, in file name
+order, has the same values in every column except the ones that say where it came from (`s_source_system`,
+`s_id` and `m_binary_file_name`); the row kept has the first document's provenance. Rows that differ in
+anything else, such as the time, the value, the name or the reference range, are all kept.
 C-CDA codes gender with HL7 v3 AdministrativeGender (`2.16.840.1.113883.5.1`) and race and ethnicity with
 the CDC Race and Ethnicity code set (`2.16.840.1.113883.6.238`), which the OMOP vocabularies don't use.
 `source_person` keeps these codes in its `s_` fields and puts the OMOP codes in its `m_` fields, which the

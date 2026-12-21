@@ -37,6 +37,9 @@ describes Eve (born 1975), and Eve's `Transfer_Summary.xml` gives 1945 as her bi
 takes each `source_person` value from the first document, in file name order, that has one, so
 Isabella's row comes from `CCD_1.xml`.
 
+Patients' documents repeat some entries. The combiner writes a fact that several documents share once, so
+`source_condition`, `source_medication`, `source_procedure` and `source_result` hold each distinct entry
+once (see "Mapping to Prepared Source" in `map/prepared_source/cda/README.md`).
 Gender, race and ethnicity keep the documents' codes (HL7 AdministrativeGender, CDC Race and Ethnicity)
 in the `s_` fields, and the `m_` fields hold the OMOP codes the mapper uses: `M`/`F`, race `5` (White)
 and `Not Hispanic`. See "Mapping to Prepared Source" in `map/prepared_source/cda/README.md`.
